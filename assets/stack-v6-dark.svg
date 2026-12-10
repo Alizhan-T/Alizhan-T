@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="850" height="262" viewBox="0 0 850 262" fill="none" role="img" aria-labelledby="s_title s_desc">
+  <title id="s_title">II · TECH STACK</title>
+  <desc id="s_desc">Seven editorial tech stack cards with smooth 3D wave unfolding: Swift, TypeScript, Python, Node.js, Flutter, Docker, and Bybit.</desc>
+  <style>
+    .st_sans{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;}
+    .st_mono{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;}
+    .st_card{animation:st_wave 7.7s cubic-bezier(0.42,0.04,0.32,1) infinite;}
+    .st_edge{animation:st_glow 7.7s cubic-bezier(0.42,0.04,0.32,1) infinite;}
+    .st_c0{transform-origin:83.0px 154px;animation-delay:-7.70s;}.st_c1{transform-origin:197.0px 154px;animation-delay:-6.60s;}.st_c2{transform-origin:311.0px 154px;animation-delay:-5.50s;}.st_c3{transform-origin:425.0px 154px;animation-delay:-4.40s;}.st_c4{transform-origin:539.0px 154px;animation-delay:-3.30s;}.st_c5{transform-origin:653.0px 154px;animation-delay:-2.20s;}.st_c6{transform-origin:767.0px 154px;animation-delay:-1.10s;}
+    @keyframes st_wave{
+      0%{transform:translateY(4px) scaleX(0.76) skewY(-6.5deg);opacity:0.80;}
+      10%{transform:translateY(-6px) scaleX(1.04) skewY(0deg);opacity:1;}
+      18%{transform:translateY(-6px) scaleX(1.04) skewY(0deg);opacity:1;}
+      30%{transform:translateY(4px) scaleX(0.76) skewY(-6.5deg);opacity:0.80;}
+      100%{transform:translateY(4px) scaleX(0.76) skewY(-6.5deg);opacity:0.80;}
+    }
+    @keyframes st_glow{
+      0%,30%,100%{opacity:0.20;}
+      10%,18%{opacity:1;}
+    }
+    @media (prefers-reduced-motion:reduce){*{animation:none !important;}.st_card{transform:none;opacity:1;}}
+  </style>
+  <defs>
+    <clipPath id="s_clip"><rect x="0.5" y="0.5" width="849" height="261" rx="16"/></clipPath>
+    <filter id="card_shadow" x="-14%" y="-12%" width="128%" height="130%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <linearGradient id="s_line_l" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#CBD5E1" stop-opacity="0"/>
+      <stop offset="1" stop-color="#CBD5E1" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="s_line_r" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#CBD5E1" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#CBD5E1" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="py_blue" x1="47.22" x2="146.333" y1="46.896" y2="145.02" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#387EB8"/><stop offset="1" stop-color="#366994"/>
+    </linearGradient>
+    <linearGradient id="py_gold" x1="108.056" x2="214.492" y1="109.905" y2="210.522" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE052"/><stop offset="1" stop-color="#FFC331"/>
+    </linearGradient>
+    <radialGradient id="g_0" cx="83.0" cy="125" r="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F05138" stop-opacity="0.22"/><stop offset="1" stop-color="#F05138" stop-opacity="0"/></radialGradient><linearGradient id="e_0" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F05138" stop-opacity="0"/><stop offset="0.5" stop-color="#F05138" stop-opacity="0.95"/><stop offset="1" stop-color="#F05138" stop-opacity="0"/></linearGradient><radialGradient id="g_1" cx="197.0" cy="125" r="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3178C6" stop-opacity="0.22"/><stop offset="1" stop-color="#3178C6" stop-opacity="0"/></radialGradient><linearGradient id="e_1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3178C6" stop-opacity="0"/><stop offset="0.5" stop-color="#3178C6" stop-opacity="0.95"/><stop offset="1" stop-color="#3178C6" stop-opacity="0"/></linearGradient><radialGradient id="g_2" cx="311.0" cy="125" r="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#387EB8" stop-opacity="0.22"/><stop offset="1" stop-color="#387EB8" stop-opacity="0"/></radialGradient><linearGradient id="e_2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#387EB8" stop-opacity="0"/><stop offset="0.5" stop-color="#387EB8" stop-opacity="0.95"/><stop offset="1" stop-color="#387EB8" stop-opacity="0"/></linearGradient><radialGradient id="g_3" cx="425.0" cy="125" r="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5FA04E" stop-opacity="0.22"/><stop offset="1" stop-color="#5FA04E" stop-opacity="0"/></radialGradient><linearGradient id="e_3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5FA04E" stop-opacity="0"/><stop offset="0.5" stop-color="#5FA04E" stop-opacity="0.95"/><stop offset="1" stop-color="#5FA04E" stop-opacity="0"/></linearGradient><radialGradient id="g_4" cx="539.0" cy="125" r="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#42A5F5" stop-opacity="0.22"/><stop offset="1" stop-color="#42A5F5" stop-opacity="0"/></radialGradient><linearGradient id="e_4" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#42A5F5" stop-opacity="0"/><stop offset="0.5" stop-color="#42A5F5" stop-opacity="0.95"/><stop offset="1" stop-color="#42A5F5" stop-opacity="0"/></linearGradient><radialGradient id="g_5" cx="653.0" cy="125" r="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2496ED" stop-opacity="0.22"/><stop offset="1" stop-color="#2496ED" stop-opacity="0"/></radialGradient><linearGradient id="e_5" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2496ED" stop-opacity="0"/><stop offset="0.5" stop-color="#2496ED" stop-opacity="0.95"/><stop offset="1" stop-color="#2496ED" stop-opacity="0"/></linearGradient><radialGradient id="g_6" cx="767.0" cy="125" r="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F7A600" stop-opacity="0.22"/><stop offset="1" stop-color="#F7A600" stop-opacity="0"/></radialGradient><linearGradient id="e_6" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F7A600" stop-opacity="0"/><stop offset="0.5" stop-color="#F7A600" stop-opacity="0.95"/><stop offset="1" stop-color="#F7A600" stop-opacity="0"/></linearGradient>
+  </defs>
+  <g clip-path="url(#s_clip)">
+    <rect width="850" height="262" fill="#0A0D14"/>
+    <rect x="245" y="36" width="70" height="1" fill="url(#s_line_l)"/>
+    <text class="st_mono" x="425" y="40.5" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="5" fill="#F1F5F9">II · TECH STACK</text>
+    <rect x="535" y="36" width="70" height="1" fill="url(#s_line_r)"/>
+    <g class="st_card st_c0" filter="url(#card_shadow)">
+      <rect x="31.5" y="74.5" width="103" height="158" rx="14" fill="#111622" stroke="#232B3D"/>
+      <rect class="st_edge st_c0" x="46.0" y="74" width="74" height="1.8" rx="0.9" fill="url(#e_0)"/>
+      <circle cx="83.0" cy="125" r="46" fill="url(#g_0)"/>
+      <rect x="56.0" y="98" width="54" height="54" rx="14" fill="#181E2E" stroke="#2B344B"/>
+      <g transform="translate(63.8 104.2) scale(0.146)">
+      <path fill="#F05138" d="M202.677 158.04C202.918 157.074 203.159 156.109 203.401 155.144C214.017 112.92 188.2 62.7333 144.287 36.4336C163.589 62.492 172.034 94.0999 164.554 121.606C163.83 124.019 163.106 126.432 162.141 128.845C161.176 128.121 159.97 127.397 158.281 126.673C158.281 126.673 114.609 99.6494 67.3176 52.1169C66.1112 50.9105 92.6522 89.9981 122.571 121.606C108.336 113.644 69.0066 84.9313 43.9133 62.2508C47.0499 67.3177 50.6692 72.3846 54.5297 76.9689C75.2799 103.51 102.545 136.083 135.118 161.176C112.196 175.171 79.8643 176.377 47.7738 161.176C39.8115 157.557 32.3318 152.973 25.3346 147.906C38.8464 169.621 59.8379 188.441 85.4137 199.54C115.815 212.569 146.217 211.846 168.656 199.781C168.656 199.781 168.897 199.781 168.897 199.54C169.862 199.058 170.828 198.334 171.793 197.851C182.65 192.302 203.883 186.752 215.465 208.95C218.843 214.017 224.875 185.063 202.677 158.04Z"/>
+    </g>
+      <text class="st_sans" x="83.0" y="186" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">Swift</text>
+      <text class="st_mono" x="83.0" y="204" text-anchor="middle" font-size="8.8" font-weight="500" letter-spacing="0.7" fill="#94A3B8">SWIFTUI · iOS</text>
+    </g>
+    <g class="st_card st_c1" filter="url(#card_shadow)">
+      <rect x="145.5" y="74.5" width="103" height="158" rx="14" fill="#111622" stroke="#232B3D"/>
+      <rect class="st_edge st_c1" x="160.0" y="74" width="74" height="1.8" rx="0.9" fill="url(#e_1)"/>
+      <circle cx="197.0" cy="125" r="46" fill="url(#g_1)"/>
+      <rect x="170.0" y="98" width="54" height="54" rx="14" fill="#181E2E" stroke="#2B344B"/>
+      <g transform="translate(180.5 108.5)">
+      <rect width="33" height="33" rx="6.5" fill="#3178C6"/>
+      <path fill="#FFFFFF" d="M18.4 18.0v2.6h-4.3v9.8h-3.0v-9.8H6.8V18.0h11.6zm10.1 2.2c-.6-.3-1.4-.6-2.3-.6-1.1 0-1.9.4-1.9 1.2 0 .8.6 1.2 2.1 1.7 2.3.9 3.5 2.0 3.5 4.0 0 2.4-1.8 4.1-4.8 4.1-1.5 0-2.9-.4-3.8-1.0l.8-2.4c.8.5 1.8.9 3.0.9 1.3 0 1.9-.5 1.9-1.3 0-.8-.5-1.2-2.0-1.7-2.2-.9-3.6-2.0-3.6-4.0 0-2.2 1.8-3.9 4.7-3.9 1.4 0 2.4.3 3.2.7l-.8 2.3z"/>
+    </g>
+      <text class="st_sans" x="197.0" y="186" text-anchor="middle" font-size="12.6" font-weight="700" fill="#FFFFFF">TypeScript</text>
+      <text class="st_mono" x="197.0" y="204" text-anchor="middle" font-size="8.8" font-weight="500" letter-spacing="0.7" fill="#94A3B8">REACT · WEB</text>
+    </g>
+    <g class="st_card st_c2" filter="url(#card_shadow)">
+      <rect x="259.5" y="74.5" width="103" height="158" rx="14" fill="#111622" stroke="#232B3D"/>
+      <rect class="st_edge st_c2" x="274.0" y="74" width="74" height="1.8" rx="0.9" fill="url(#e_2)"/>
+      <circle cx="311.0" cy="125" r="46" fill="url(#g_2)"/>
+      <rect x="284.0" y="98" width="54" height="54" rx="14" fill="#181E2E" stroke="#2B344B"/>
+      <g transform="translate(292.2 106.2) scale(0.147)">
+      <path fill="url(#py_blue)" d="M127.279 29C76.5066 29 79.6772 51.018 79.6772 51.018L79.7338 73.8284H128.185V80.6772H60.4893C60.4893 80.6772 28 76.9926 28 128.222C28 179.452 56.3573 177.636 56.3573 177.636H73.2812V153.863C73.2812 153.863 72.369 125.506 101.186 125.506H149.24C149.24 125.506 176.239 125.942 176.239 99.4123V55.5461C176.239 55.5461 180.338 29 127.279 29ZM100.563 44.339C105.384 44.339 109.28 48.2351 109.28 53.0556C109.28 57.8761 105.384 61.7723 100.563 61.7723C95.7426 61.7723 91.8465 57.8761 91.8465 53.0556C91.8465 48.2351 95.7426 44.339 100.563 44.339Z"/>
+      <path fill="url(#py_gold)" d="M128.721 227.958C179.493 227.958 176.323 205.941 176.323 205.941L176.266 183.13H127.815V176.281H195.511C195.511 176.281 228 179.966 228 128.736C228 77.5062 199.643 79.323 199.643 79.323H182.719V103.096C182.719 103.096 183.631 131.453 154.814 131.453H106.76C106.76 131.453 79.7607 131.016 79.7607 157.546V201.412C79.7607 201.412 75.6615 227.958 128.721 227.958ZM155.437 212.619C150.616 212.619 146.72 208.723 146.72 203.903C146.72 199.082 150.616 195.186 155.437 195.186C160.257 195.186 164.154 199.082 164.154 203.903C164.154 208.723 160.257 212.619 155.437 212.619Z"/>
+    </g>
+      <text class="st_sans" x="311.0" y="186" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">Python</text>
+      <text class="st_mono" x="311.0" y="204" text-anchor="middle" font-size="8.8" font-weight="500" letter-spacing="0.7" fill="#94A3B8">FASTAPI · CV</text>
+    </g>
+    <g class="st_card st_c3" filter="url(#card_shadow)">
+      <rect x="373.5" y="74.5" width="103" height="158" rx="14" fill="#111622" stroke="#232B3D"/>
+      <rect class="st_edge st_c3" x="388.0" y="74" width="74" height="1.8" rx="0.9" fill="url(#e_3)"/>
+      <circle cx="425.0" cy="125" r="46" fill="url(#g_3)"/>
+      <rect x="398.0" y="98" width="54" height="54" rx="14" fill="#181E2E" stroke="#2B344B"/>
+      <g transform="translate(408.0 108.0) scale(1.42)">
+      <path fill="#5FA04E" d="M11.998,24c-0.321,0-0.641-0.084-0.922-0.247l-2.936-1.737c-0.438-0.245-0.224-0.332-0.08-0.383 c0.585-0.203,0.703-0.25,1.328-0.604c0.065-0.037,0.151-0.023,0.218,0.017l2.256,1.339c0.082,0.045,0.197,0.045,0.272,0l8.795-5.076 c0.082-0.047,0.134-0.141,0.134-0.238V6.921c0-0.099-0.053-0.192-0.137-0.242l-8.791-5.072c-0.081-0.047-0.189-0.047-0.271,0 L3.075,6.68C2.99,6.729,2.936,6.825,2.936,6.921v10.15c0,0.097,0.054,0.189,0.139,0.235l2.409,1.392 c1.307,0.654,2.108-0.116,2.108-0.89V7.787c0-0.142,0.114-0.253,0.256-0.253h1.115c0.139,0,0.255,0.112,0.255,0.253v10.021 c0,1.745-0.95,2.745-2.604,2.745c-0.508,0-0.909,0-2.026-0.551L2.28,18.675c-0.57-0.329-0.922-0.945-0.922-1.604V6.921 c0-0.659,0.353-1.275,0.922-1.603l8.795-5.082c0.557-0.315,1.296-0.315,1.848,0l8.794,5.082c0.57,0.329,0.924,0.944,0.924,1.603 v10.15c0,0.659-0.354,1.273-0.924,1.604l-8.794,5.078C12.643,23.916,12.324,24,11.998,24z M19.099,13.993 c0-1.9-1.284-2.406-3.987-2.763c-2.731-0.361-3.009-0.548-3.009-1.187c0-0.528,0.235-1.233,2.258-1.233 c1.807,0,2.473,0.389,2.747,1.607c0.024,0.115,0.129,0.199,0.247,0.199h1.141c0.071,0,0.138-0.031,0.186-0.081 c0.048-0.054,0.074-0.123,0.067-0.196c-0.177-2.098-1.571-3.076-4.388-3.076c-2.508,0-4.004,1.058-4.004,2.833 c0,1.925,1.488,2.457,3.895,2.695c2.88,0.282,3.103,0.703,3.103,1.269c0,0.983-0.789,1.402-2.642,1.402 c-2.327,0-2.839-0.584-3.011-1.742c-0.02-0.124-0.126-0.215-0.253-0.215h-1.137c-0.141,0-0.254,0.112-0.254,0.253 c0,1.482,0.806,3.248,4.655,3.248C17.501,17.007,19.099,15.91,19.099,13.993z"/>
+    </g>
+      <text class="st_sans" x="425.0" y="186" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">Node.js</text>
+      <text class="st_mono" x="425.0" y="204" text-anchor="middle" font-size="8.8" font-weight="500" letter-spacing="0.7" fill="#94A3B8">API · MONGO</text>
+    </g>
+    <g class="st_card st_c4" filter="url(#card_shadow)">
+      <rect x="487.5" y="74.5" width="103" height="158" rx="14" fill="#111622" stroke="#232B3D"/>
+      <rect class="st_edge st_c4" x="502.0" y="74" width="74" height="1.8" rx="0.9" fill="url(#e_4)"/>
+      <circle cx="539.0" cy="125" r="46" fill="url(#g_4)"/>
+      <rect x="512.0" y="98" width="54" height="54" rx="14" fill="#181E2E" stroke="#2B344B"/>
+      <g transform="translate(523.0 108.0) scale(1.42)">
+      <path fill="#42A5F5" d="M14.314 0L2.3 12 6 15.7 21.684.013h-7.357zm.014 11.072L7.857 17.53l6.47 6.47H21.7l-6.46-6.468 6.46-6.46h-7.37z"/>
+    </g>
+      <text class="st_sans" x="539.0" y="186" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">Flutter</text>
+      <text class="st_mono" x="539.0" y="204" text-anchor="middle" font-size="8.8" font-weight="500" letter-spacing="0.7" fill="#94A3B8">MOBILE</text>
+    </g>
+    <g class="st_card st_c5" filter="url(#card_shadow)">
+      <rect x="601.5" y="74.5" width="103" height="158" rx="14" fill="#111622" stroke="#232B3D"/>
+      <rect class="st_edge st_c5" x="616.0" y="74" width="74" height="1.8" rx="0.9" fill="url(#e_5)"/>
+      <circle cx="653.0" cy="125" r="46" fill="url(#g_5)"/>
+      <rect x="626.0" y="98" width="54" height="54" rx="14" fill="#181E2E" stroke="#2B344B"/>
+      <g transform="translate(636.0 109.0) scale(1.42)">
+      <path fill="#2496ED" d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"/>
+    </g>
+      <text class="st_sans" x="653.0" y="186" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">Docker</text>
+      <text class="st_mono" x="653.0" y="204" text-anchor="middle" font-size="8.8" font-weight="500" letter-spacing="0.7" fill="#94A3B8">DEVOPS</text>
+    </g>
+    <g class="st_card st_c6" filter="url(#card_shadow)">
+      <rect x="715.5" y="74.5" width="103" height="158" rx="14" fill="#111622" stroke="#232B3D"/>
+      <rect class="st_edge st_c6" x="730.0" y="74" width="74" height="1.8" rx="0.9" fill="url(#e_6)"/>
+      <circle cx="767.0" cy="125" r="46" fill="url(#g_6)"/>
+      
+      <g>
+      <rect x="740.0" y="98" width="54" height="54" rx="14" fill="#14171F" stroke="#282E3D"/>
+      <g transform="translate(747.7 118.6) scale(0.00285)">
+        <polygon fill="#F7A600" points="9655,3480 9655,-1 10355,-1 10355,3480"/>
+        <path fill="#FFFFFF" d="M1500 4514l-1500 0 0 -3481 1440 0c700,0 1107,381 1107,978 0,386 -262,636 -443,719 216,98 493,318 493,782 0,650 -458,1002 -1097,1002zm-116 -2875l0 0 -685 0 0 802 685 0c297,0 463,-161 463,-401 0,-239 -166,-401 -463,-401zm45 1413l0 0 -730 0 0 856 730 0c317,0 468,-195 468,-430 0,-235 -151,-425 -468,-425z"/>
+        <polygon fill="#FFFFFF" points="4732,3086 4732,4514 4037,4514 4037,3086 2960,1033 3720,1033 4389,2436 5049,1033 5809,1033"/>
+        <path fill="#FFFFFF" d="M7793 4514l-1500 0 0 -3481 1440 0c700,0 1107,381 1107,978 0,386 -262,636 -443,719 216,98 493,318 493,782 0,650 -458,1002 -1097,1002zm-116 -2875l0 0 -685 0 0 802 685 0c297,0 463,-161 463,-401 0,-239 -166,-401 -463,-401zm45 1413l0 0 -730 0 0 856 730 0c317,0 468,-195 468,-430 0,-235 -151,-425 -468,-425z"/>
+        <polygon fill="#FFFFFF" points="12610,1639 12610,4514 11911,4514 11911,1639 10974,1639 10974,1033 13547,1033 13547,1639"/>
+      </g>
+    </g>
+      <text class="st_sans" x="767.0" y="186" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">Bybit</text>
+      <text class="st_mono" x="767.0" y="204" text-anchor="middle" font-size="8.8" font-weight="500" letter-spacing="0.7" fill="#94A3B8">P2P · CRYPTO</text>
+    </g>
+  </g>
+  <rect x="0.5" y="0.5" width="849" height="261" rx="16" stroke="#1F2636"/>
+</svg>
