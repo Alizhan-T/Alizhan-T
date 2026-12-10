@@ -4,18 +4,21 @@
   <style>
     .st_sans{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;}
     .st_mono{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;}
-    .st_card{animation:st_lift 7.7s cubic-bezier(0.42,0,0.2,1) infinite;}
-    .st_edge{animation:st_glow 7.7s cubic-bezier(0.42,0,0.2,1) infinite;}
-    .st_c0{animation-delay:-7.70s;}.st_c1{animation-delay:-6.60s;}.st_c2{animation-delay:-5.50s;}.st_c3{animation-delay:-4.40s;}.st_c4{animation-delay:-3.30s;}.st_c5{animation-delay:-2.20s;}.st_c6{animation-delay:-1.10s;}
-    @keyframes st_lift{
-      0%,30%,100%{transform:translateY(0px);}
-      10%,18%{transform:translateY(-6px);}
+    .st_card{animation:st_wave 7.7s cubic-bezier(0.45,0.05,0.55,0.95) infinite;}
+    .st_edge{animation:st_glow 7.7s cubic-bezier(0.45,0.05,0.55,0.95) infinite;}
+    .st_c0{transform-origin:77.0px 146px;animation-delay:-7.70s;}.st_c1{transform-origin:193.0px 146px;animation-delay:-6.60s;}.st_c2{transform-origin:309.0px 146px;animation-delay:-5.50s;}.st_c3{transform-origin:425.0px 146px;animation-delay:-4.40s;}.st_c4{transform-origin:541.0px 146px;animation-delay:-3.30s;}.st_c5{transform-origin:657.0px 146px;animation-delay:-2.20s;}.st_c6{transform-origin:773.0px 146px;animation-delay:-1.10s;}
+    @keyframes st_wave{
+      0%{transform:translateY(5px) scaleX(0.58) skewY(-9deg);opacity:0.70;}
+      10%{transform:translateY(-7px) scaleX(1.05) skewY(0deg);opacity:1;}
+      18%{transform:translateY(-7px) scaleX(1.05) skewY(0deg);opacity:1;}
+      30%{transform:translateY(5px) scaleX(0.58) skewY(-9deg);opacity:0.70;}
+      100%{transform:translateY(5px) scaleX(0.58) skewY(-9deg);opacity:0.70;}
     }
     @keyframes st_glow{
-      0%,30%,100%{opacity:0.22;}
+      0%,30%,100%{opacity:0.18;}
       10%,18%{opacity:1;}
     }
-    @media (prefers-reduced-motion:reduce){*{animation:none !important;}}
+    @media (prefers-reduced-motion:reduce){*{animation:none !important;}.st_card{transform:none;opacity:1;}}
   </style>
   <defs>
     <clipPath id="s_clip"><rect x="0.5" y="0.5" width="849" height="247" rx="16"/></clipPath>
