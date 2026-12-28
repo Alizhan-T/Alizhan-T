@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the Tech Stack carousel (assets/stack-v12-{light,dark}.svg).
+"""Compose the Tech Stack carousel (assets/stack-v13-{light,dark}.svg).
 
 Path-traced sprites from objects3d.py are placed and moved by SVG/SMIL, so motion
 runs on the browser's own frame clock while every object keeps real 3D lighting.
@@ -238,7 +238,7 @@ def space(theme, folder):
     d, o, fl = [], [], []
     sky = img("sky").convert("RGB")
     small = sky.resize((344, 78), Image.LANCZOS).filter(ImageFilter.GaussianBlur(2.2))
-    d.append(f'<image id="sky" x="-50" y="-4" width="1375" height="312" preserveAspectRatio="none" href="{webp(sky, 84)}"/>')
+    d.append(f'<image id="sky" x="-50" y="-4" width="1375" height="312" preserveAspectRatio="none" href="{webp(sky, 82)}"/>')
     d.append(f'<image id="mist" x="-50" y="-4" width="1375" height="312" preserveAspectRatio="none" href="{webp(img("mist"), 72)}"/>')
     d.append(f'<image id="skym" x="-50" y="-4" width="1375" height="312" preserveAspectRatio="none" href="{webp(small, 80)}"/>')
     grad = lambda i, st, v=' x2="0" y2="1"': f'<linearGradient id="{i}"{v}>' + "".join(f'<stop offset="{a}" stop-color="{c}" stop-opacity="{q}"/>' for a, c, q in st) + "</linearGradient>"
@@ -247,29 +247,38 @@ def space(theme, folder):
 
     # sky, then stars that breathe on their own
     o.append(f'<g clip-path="url(#cs)"><g>{drift}<use href="#sky"/><g fill="{T["star"]}">')
-    glint = lambda r: f"M0 {-r}Q{r * .07:.2f} {-r * .07:.2f} {r} 0Q{r * .07:.2f} {r * .07:.2f} 0 {r}Q{-r * .07:.2f} {r * .07:.2f} {-r} 0Q{-r * .07:.2f} {-r * .07:.2f} 0 {-r}Z"
-    for k in range(34):
-        x, y = rnd.uniform(10, W - 10), rnd.uniform(8, 270)
-        du, off = rnd.uniform(2.6, 6.5), rnd.uniform(0, 6)
-        tw = f'<animate attributeName="opacity" dur="{du:.2f}s" begin="-{off:.2f}s" {LOOP} calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1" values="{T["glint"]};.12;{T["glint"]}"/>'
-        if k % 4 == 0:
-            o.append(f'<g transform="translate({x:.1f} {y:.1f})"><circle r="{rnd.uniform(6, 9):.1f}" fill="url(#sg)">{tw}</circle><path d="{glint(rnd.uniform(6, 11))}">{tw}</path></g>')
-        else:
-            o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rnd.uniform(.7, 1.35):.2f}">{tw}</circle>')
+    twinkle = lambda lo, a, b: (f'<animate attributeName="opacity" dur="{rnd.uniform(a, b):.2f}s" begin="-{rnd.uniform(0, 9):.2f}s" {LOOP} calcMode="spline" '
+                                f'keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1" values="1;{lo};1"/>')
+    tints = ("#FFFFFF", "#CFE0FF", "#FFE3BE")
+    for k in range(30):
+        o.append(f'<circle cx="{rnd.uniform(0, W):.1f}" cy="{rnd.uniform(6, 285):.1f}" r="{rnd.uniform(.6, 1.1):.2f}" fill="{tints[k % 3]}">{twinkle(.1, 2.4, 6)}</circle>')
     o.append("</g></g>")
-    d.append(f'<radialGradient id="sg"><stop stop-color="{T["star"]}" stop-opacity=".55"/><stop offset="1" stop-color="{T["star"]}" stop-opacity="0"/></radialGradient>')
+    for k in range(3):
+        d.append(f'<image id="fl{k}" x="-1" y="-1" width="2" height="2" href="{webp(Image.open(Path(folder) / f"flare{k}.png").resize((240, 240), Image.LANCZOS), 88)}"/>')
+    # a spiral galaxy, tilted and very slowly turning
+    d.append(f'<image id="gx" x="-1" y="-1" width="2" height="2" href="{webp(img("galaxy"), 86)}"/>')
+    o.append(f'<g>{sway("translate", "168 128", "190 122", 52, 9)}<g transform="rotate(-24) scale(104 50)"><g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="150s" {LOOP}/><use href="#gx"/></g></g></g>')
+    # nearer stars drift further than the sky behind them
+    for amp, dur, off, group in ((34, 44, 12, ((84, 64, 24, 0), (268, 196, 20, 1), (470, 60, 30, 0), (640, 34, 22, 2), (850, 150, 26, 1), (1196, 70, 34, 0))),
+                                 (50, 40, 12, ((330, 150, 40, 1), (742, 62, 52, 0), (1130, 190, 40, 2), (30, 214, 34, 2)))):
+        o.append(f'<g>{sway("translate", f"{-amp} 0", f"{amp} 0", dur, off)}')
+        for x, y, r_, c in group:
+            o.append(f'<g transform="translate({x} {y}) scale({r_ * 1.15:.1f})"><use href="#fl{c}">{twinkle(.45, 3.5, 8)}</use></g>')
+        for _ in range(16):
+            o.append(f'<circle cx="{rnd.uniform(-20, W + 20):.1f}" cy="{rnd.uniform(6, 280):.1f}" r="{rnd.uniform(.8, 1.35):.2f}" fill="{tints[rnd.randrange(3)]}">{twinkle(.25, 3, 7)}</circle>')
+        o.append("</g>")
 
     # nearer veil of gas moves the other way for depth
     o.append(f'<g>{sway("translate", "42 0", "-42 0", 30)}<use href="#mist"/></g>')
     d.append(grad("tr", [(0, T["star"], 0), (1, T["star"], .95)], ""))
-    for x, y, dur, off in ((230, 24, 13, 4), (820, 14, 19, 12), (560, 40, 23, 20)):
+    for x, y, dur, off in ((230, 24, 9, 4), (820, 14, 13, 6), (560, 40, 17, 11), (1090, 20, 11, 9), (60, 90, 21, 15)):
         o.append(f'<g transform="translate({x} {y}) rotate(21)"><g opacity="0"><animate attributeName="opacity" dur="{dur}s" begin="-{off}s" {LOOP} keyTimes="0;.012;.045;.07;1" values="0;1;1;0;0"/>'
-                 f'<animateTransform attributeName="transform" type="translate" dur="{dur}s" begin="-{off}s" {LOOP} calcMode="spline" keyTimes="0;.07;1" keySplines=".3 0 .5 1;0 0 1 1" values="-120 0;300 0;300 0"/>'
-                 f'<path d="M-120 0L0 -1.2A1.2 1.2 0 0 1 0 1.2Z" fill="url(#tr)"/></g></g>')
+                 f'<animateTransform attributeName="transform" type="translate" dur="{dur}s" begin="-{off}s" {LOOP} calcMode="spline" keyTimes="0;.07;1" keySplines=".3 0 .5 1;0 0 1 1" values="-140 0;330 0;330 0"/>'
+                 f'<path d="M-150 0L0 -1.5A1.5 1.5 0 0 1 0 1.5Z" fill="url(#tr)"/></g></g>')
     # ringed gas giant: a seamless cloud texture scrolls under fixed lighting
-    R = 46
+    R = 50
     tile = R * 7.2
-    d.append(f'<image id="gas" y="{-R}" width="{tile + .6:.1f}" height="{2 * R}" preserveAspectRatio="none" href="{webp(img("gas").convert("RGB").resize((560, 156), Image.LANCZOS), 82)}"/>')
+    d.append(f'<image id="gas" y="{-R}" width="{tile + .6:.1f}" height="{2 * R}" preserveAspectRatio="none" href="{webp(img("gas").convert("RGB").resize((720, 200), Image.LANCZOS), 82)}"/>')
     d.append(f'<clipPath id="cp"><circle r="{R}"/></clipPath>')
     d.append(f'<radialGradient id="pl" cx=".30" cy=".27" r=".86"><stop stop-color="#fff" stop-opacity=".20"/><stop offset=".30" stop-color="{T["night"]}" stop-opacity="0"/><stop offset=".62" stop-color="{T["night"]}" stop-opacity="{T["dusk"] * .55:.2f}"/><stop offset=".92" stop-color="{T["night"]}" stop-opacity="{T["dusk"]}"/></radialGradient>')
     d.append(f'<radialGradient id="pe"><stop offset=".84" stop-color="{T["night"]}" stop-opacity="0"/><stop offset="1" stop-color="{T["night"]}" stop-opacity="{T["dusk"] * .55:.2f}"/></radialGradient>')
@@ -278,10 +287,10 @@ def space(theme, folder):
     rb, rf = img("ringb"), img("ringf")
     rw = 2 * R * 2.25; rh = rw * rb.height / rb.width
     ring = lambda im: f'<image x="{-rw / 2:.2f}" y="{-rh / 2:.2f}" width="{rw:.2f}" height="{rh:.2f}" href="{webp(im.resize((420, round(420 * im.height / im.width)), Image.LANCZOS), 86)}"/>'
-    o.append(f'<g>{sway("translate", "996 92", "982 99", 34, 6)}<circle r="{R * 1.26:.1f}" cx="-3" cy="-3" fill="url(#pa)"/><g transform="rotate(-17)">{ring(rb)}'
+    o.append(f'<g>{sway("translate", "1000 98", "984 106", 34, 6)}<circle r="{R * 1.26:.1f}" cx="-3" cy="-3" fill="url(#pa)"/><g transform="rotate(-17)">{ring(rb)}'
              f'<g clip-path="url(#cp)"><g><animateTransform attributeName="transform" type="translate" from="{-R - tile:.2f} 0" to="{-R:.2f} 0" dur="70s" {LOOP}/><use href="#gas"/><use href="#gas" x="{tile:.2f}"/></g></g>'
              f'<g transform="rotate(17)"><circle r="{R + .4}" fill="url(#pl)"/><circle r="{R + .4}" fill="url(#pe)"/><circle r="{R - .4}" stroke="url(#pr)" stroke-width="1.1"/></g>{ring(rf)}</g></g>')
-    o.append(f'<g>{sway("translate", "352 74", "392 62", 40, 3)}<image x="-17" y="-17" width="34" height="34" href="{webp(img("moon").resize((72, 72), Image.LANCZOS), 90)}"/></g>')
+    o.append(f'<g>{sway("translate", "372 74", "412 62", 40, 3)}<image x="-21" y="-21" width="42" height="42" href="{webp(img("moon").resize((96, 96), Image.LANCZOS), 90)}"/></g>')
 
     d.append(grad("hz", [(0, T["haze"], 0), (.7, T["haze"], .10 if theme == "dark" else .35), (1, T["haze"], .34 if theme == "dark" else .85)]))
     o.append(f'<rect y="{HORIZON - 78}" width="{W}" height="78" fill="url(#hz)"/></g>')
@@ -427,6 +436,6 @@ if __name__ == "__main__":
     sprites = load(a.sprites, a.quality)
     inter, mono = Face(a.inter), Face(a.mono)
     for theme in THEMES:
-        out = ROOT / f"assets/stack-v12-{theme}.svg"
+        out = ROOT / f"assets/stack-v13-{theme}.svg"
         out.write_text(render(theme, sprites, a.space, inter, mono))
         print(out.name, out.stat().st_size // 1024, "KB")
