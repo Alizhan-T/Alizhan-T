@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Profile header: a ray-traced black hole in the cobalt cosmos (assets/header-v14-{light,dark}.svg).
+"""Profile header: a ray-traced black hole in the cobalt cosmos (assets/header-v15-{light,dark}.svg).
 
     python3 scripts/header.py SPACE_DIR --bold Inter-ExtraBold.otf --mono JetBrainsMono.woff2
 """
@@ -119,26 +119,26 @@ def screen(r, ph):
     return BX + RS * (x * cr + y * sr), BY - RS * (-x * sr + y * cr)
 
 
-def infall(dark, count=58, seed=11, box=(0, CARD)):
-    """Stars torn into streaks: each runs down its own spiral, faster and longer the closer it gets."""
-    rnd, g = random.Random(seed), []
-    while len(g) < count:
-        r0, p0 = rnd.uniform(6.5, 13), rnd.uniform(0, 2 * np.pi); wind = rnd.uniform(1.8, 2.5)
-        rr = np.geomspace(r0, 2.52, 90); x, y = screen(rr, p0 + wind * np.log(r0 / rr))
-        if ((y > box[0] + 6) & (y < box[1] - 6) & (x > 0) & (x < W)).mean() < .18:
-            continue
-        L = float(np.hypot(np.diff(x), np.diff(y)).sum()); qx, qy = x[::2], y[::2]
-        d = f"M{qx[0]:.1f} {qy[0]:.1f}" + "".join(f"Q{qx[i]:.1f} {qy[i]:.1f} {(qx[i] + qx[i + 1]) / 2:.1f} {(qy[i] + qy[i + 1]) / 2:.1f}" for i in range(1, len(qx) - 1))
-        n = rnd.uniform(9, 22); m = rnd.uniform(60, 130); dur = rnd.uniform(3.4, 7.5); off = rnd.uniform(0, dur)
-        w = rnd.uniform(.7, 1.7); col = rnd.choice(("#FFFFFF", "#DCE6FF", "#9DB7FF" if dark else "#FFFFFF")); a = rnd.uniform(.55, 1)
-        T = f'dur="{dur:.2f}s" begin="-{off:.2f}s" repeatCount="indefinite"'
-        ease = 'calcMode="spline" keyTimes="0;1" keySplines=".62 .02 .86 .5"'
-        # dash = the streak; it stretches while its head accelerates towards the horizon
-        g.append(f'<path d="{d}" stroke="{col}" stroke-width="{w:.2f}" stroke-dasharray="{n:.0f} 2000" opacity="0">'
-                 f'<animate attributeName="stroke-dashoffset" {T} {ease} values="{n:.0f};{-L:.0f}"/>'
-                 f'<animate attributeName="stroke-dasharray" {T} {ease} values="{n * .3:.0f} 2000;{m:.0f} 2000"/>'
-                 f'<animate attributeName="opacity" {T} keyTimes="0;.18;.86;1" values="0;{a:.2f};{a:.2f};0"/></path>')
-    return f'<g stroke-linecap="round">{"".join(g)}</g>'
+def infall(dark, layers=5, each=9, seed=11):
+    """Stars torn into streaks. A log spiral is self-similar: turning and shrinking a whole group slides every
+    streak in it down its own spiral, so five transforms move the entire swarm. The shadow hides them at the rim."""
+    rnd = random.Random(seed); wind, dur = 1.9, 7.5
+    cr, sr, ci = np.cos(ROLL), np.sin(ROLL), np.cos(INCL)
+    plane = f"matrix({RS * cr:.3f} {RS * sr:.3f} {RS * ci * sr:.3f} {-RS * ci * cr:.3f} {BX} {BY})"
+    u = np.linspace(0, 1, 15); k = 1.55 * (1 - .84 * u ** 1.5)
+    keys = ";".join(stack.num(a, 4) for a in u); out = []
+    for n in range(layers):
+        d = {}
+        for m in range(each):
+            r = 4.6 + 4.6 * (m + rnd.random()) / each; ph = 2 * np.pi * (m * .618 + rnd.uniform(-.04, .04)); L = rnd.uniform(.06, .17)
+            rr = r * np.exp(-np.linspace(0, L, 4)); a = ph + wind * np.log(r / rr); x, y = rr * np.cos(a), rr * np.sin(a)
+            w = rnd.choice((.018, .024, .032)); d.setdefault(w, []).append(f"M{x[0]:.3f} {y[0]:.3f}C{x[1]:.3f} {y[1]:.3f} {x[2]:.3f} {y[2]:.3f} {x[3]:.3f} {y[3]:.3f}")
+        T = f'dur="{dur}s" begin="-{dur * n / layers:.2f}s" repeatCount="indefinite"'
+        o0, a0 = "0", f'<animate attributeName="stroke-opacity" {T} keyTimes="0;.22;.94;1" values="0;.9;.9;0"/>'
+        out.append(f'<g stroke-opacity="{o0}">{a0}<g><animateTransform attributeName="transform" type="rotate" {T} keyTimes="{keys}" values="{";".join(stack.num(np.degrees(wind * np.log(k[0] / q)), 2) for q in k)}"/>'
+                   f'<g><animateTransform attributeName="transform" type="scale" {T} keyTimes="{keys}" values="{";".join(stack.num(q, 4) for q in k)}"/>'
+                   + "".join(f'<path stroke-width="{w}" d="{"".join(v)}"/>' for w, v in d.items()) + "</g></g></g>")
+    return f'<g transform="{plane}" stroke="{"#DCE6FF" if dark else "#FFFFFF"}" stroke-linecap="round">{"".join(out)}</g>'
 
 
 # ---------------------------------------------------------------- the name falls in and comes back
@@ -156,6 +156,15 @@ def glyphs(face, text, size, base, track):
         if pen.getCommands():
             out.append((pen.getCommands(), x + (a - track) / 2, base - h))
         x += a
+    return out
+
+
+def words(face, text, size, base, track):
+    """Monospaced line split into words, each centred on its own origin."""
+    a = face.g[face.c[ord("i")]].width * size / face.u + track; x = BX - (len(text) * a - track) / 2; out = []; i = 0
+    for w in text.split(" "):
+        cx = x + (i + len(w) / 2) * a - track / 2
+        out.append((face.text(w, size, 0, size * .35, "middle", track), cx, base - size * .35)); i += len(w) + 1
     return out
 
 
@@ -192,12 +201,12 @@ def journey(path, x, y, fall, back, fill, op=1):
 
 def lettering(bold, mono):
     L = [(g, "#fff", 0) for w, b in (("Alizhan", BY - 39), ("Toleukhan", BY + 8)) for g in glyphs(bold, w, 49, b, -1.5)]
-    L += [(g, "#B4C6FF", 1) for w, b in (("iOS & Full-Stack Engineer", BY + 35), ("Software Engineering @ AITU", BY + 52)) for g in glyphs(mono, w, 12, b, .1)]
+    L += [(g, "#B4C6FF", 1) for w, b in (("iOS & Full-Stack Engineer", BY + 35), ("Software Engineering @ AITU", BY + 52)) for g in words(mono, w, 12, b, .1)]
     far = max(np.hypot(g[1] - BX, g[2] - BY) for g, _, _ in L); out = []; rnd = random.Random(2)
     for n, (g, col, small) in enumerate(L):
         d = np.hypot(g[1] - BX, g[2] - BY) / far
         fall = FALL_AT + .95 * d + rnd.uniform(0, .10)               # the nearest letters go first
-        back = BACK_AT + (.085 * n if not small else 1.0 + .012 * (n - 16)) + rnd.uniform(0, .05)
+        back = BACK_AT + (.085 * n if not small else 1.15 + .07 * (n - 16)) + rnd.uniform(0, .05)
         out.append(journey(*g, fall, back, col))
     return "".join(out)
 
@@ -223,14 +232,15 @@ if __name__ == "__main__":
         hole = np.array([0, 0, .008]) if dark else np.array([.006, .02, .11])
         base = base * (1 - cap[..., None]) + hole * cap[..., None]
         out = []
-        rnd = random.Random(5); tw = []
+        rnd = random.Random(5)
         clear = lambda x, y: np.hypot(x - BX, y - BY) > 230
         blink = lambda lo, a, b: (f'<animate attributeName="opacity" dur="{rnd.uniform(a, b):.2f}s" begin="-{rnd.uniform(0, 9):.2f}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" '
                                   f'keySplines=".45 0 .55 1;.45 0 .55 1" values="1;{lo};1"/>')
-        while len(tw) < 34:
+        groups = [[] for _ in range(5)]
+        while sum(map(len, groups)) < 40:
             x, y = rnd.uniform(8, W - 8), rnd.uniform(8, CARD - 8)
-            if clear(x, y): tw.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rnd.uniform(.5, 1):.2f}">{blink(.1, 2.6, 6)}</circle>')
-        out.append(f'<g fill="#fff">{"".join(tw)}</g>')
+            if clear(x, y): rnd.choice(groups).append(f"M{x:.1f} {y:.1f}h0")
+        out.append(f'<g stroke="#fff" stroke-linecap="round" stroke-width="1.6">' + "".join(f'<path d="{"".join(g)}">{blink(.15, 2.8, 6)}</path>' for g in groups if g) + "</g>")
         flare = stack.webp(Image.open(D / "flare2.png").resize((200, 200), Image.LANCZOS), 88)
         for x, y, r in ((62, 58, 20), (790, 318, 22), (132, 330, 13)):
             out.append(f'<image x="{x - r}" y="{y - r}" width="{2 * r}" height="{2 * r}" href="{flare}">{blink(.4, 4, 8)}</image>')
@@ -267,4 +277,4 @@ if __name__ == "__main__":
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{CARD}" viewBox="0 0 {W} {CARD}" fill="none" role="img" aria-labelledby="t"><title id="t">Alizhan Toleukhan — iOS &amp; Full-Stack Engineer, Software Engineering @ AITU</title>'
                f'<defs>{"".join(ids)}<clipPath id="c"><rect width="{W}" height="{CARD}" rx="16"/></clipPath><radialGradient id="s"><stop offset=".965" stop-color="{sc}"/><stop offset="1" stop-color="{sc}" stop-opacity="0"/></radialGradient></defs>'
                f'<g clip-path="url(#c)">{"".join(out)}</g><rect x=".5" y=".5" width="{W - 1}" height="{CARD - 1}" rx="15.5" stroke="{"#14235C" if dark else "#3F6BFF"}"/></svg>\n')
-        (ROOT / f"assets/header-v14-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")
+        (ROOT / f"assets/header-v15-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")

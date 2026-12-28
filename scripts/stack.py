@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the Tech Stack carousel (assets/stack-v17-{light,dark}.svg).
+"""Compose the Tech Stack carousel (assets/stack-v18-{light,dark}.svg).
 
 Path-traced sprites from objects3d.py are placed and moved by SVG/SMIL, so motion
 runs on the browser's own frame clock while every object keeps real 3D lighting.
@@ -234,7 +234,8 @@ def sway(kind, a, b, dur, begin=0):
 
 def dissolve(n, loop, ref="f"):
     """Opaque frames, each fading in over the one before: continuous flow without pulsing."""
-    gas = [f'<use href="#{ref}0"/>']
+    # the first frame only shows until the second has covered it: never more than two full layers per repaint
+    gas = [f'<use href="#{ref}0"><animate attributeName="visibility" calcMode="discrete" dur="{loop:g}s" repeatCount="indefinite" keyTimes="0;{1.2 / n:.5f}" values="visible;hidden"/></use>']
     for k in range(1, n + 1):
         a, b, c = (k - 1) / n, k / n, (k + 1) / n
         keys, vals = [0, a, b, c, c, 1], [0, 0, 1, 1, 0, 0]
@@ -262,11 +263,10 @@ def space(theme, folder):
     d.append(f'<image id="fl" x="-1" y="-1" width="2" height="2" href="{webp(Image.open(Path(folder) / "flare2.png").resize((240, 240), Image.LANCZOS), 88)}"/>')
     for x, y, r_ in ((94, 84, 30), (1168, 66, 34), (300, 40, 18)):
         o.append(f'<g transform="translate({x} {y}) scale({r_})"><use href="#fl">{twinkle(.4, 4, 8)}</use></g>')
-    for _ in range(30):
-        o.append(f'<circle cx="{rnd.uniform(0, W):.1f}" cy="{rnd.uniform(6, 190):.1f}" r="{rnd.uniform(.7, 1.3):.2f}" fill="#fff">{twinkle(.12, 2.6, 6)}</circle>')
+    o.append('<g stroke="#fff" stroke-linecap="round" stroke-width="2.1">' + "".join('<path d="' + "".join(f"M{rnd.uniform(0, W):.1f} {rnd.uniform(6, 190):.1f}h0" for _ in range(8)) + f'">{twinkle(.15, 2.8, 6)}</path>' for _ in range(5)) + "</g>")
     # stars are pulled up and out of this card, towards the hole in the one above
     top = header.CARD + header.GAP
-    o.append(f'<g transform="scale(1.5) translate(0 {-top})">{header.infall(theme == "dark", 34, 23, (top, top + header.LOW * .8))}</g></g>')
+    o.append(f'<g transform="scale(1.5) translate(0 {-top})">{header.infall(theme == "dark", 5, 9, 11)}</g></g>')
 
     # mirror floor: blurred, flipped sky moving in step with the real one
     a, b = T["floor"]
@@ -400,6 +400,6 @@ if __name__ == "__main__":
     sprites = load(a.sprites, a.quality)
     inter, mono = Face(a.inter), Face(a.mono)
     for theme in THEMES:
-        out = ROOT / f"assets/stack-v17-{theme}.svg"
+        out = ROOT / f"assets/stack-v18-{theme}.svg"
         out.write_text(render(theme, sprites, a.space, inter, mono))
         print(out.name, out.stat().st_size // 1024, "KB")
