@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the Tech Stack carousel (assets/stack-v19-{light,dark}.svg).
+"""Compose the Tech Stack carousel (assets/stack-v20-{light,dark}.svg).
 
 Path-traced sprites from objects3d.py are placed and moved by SVG/SMIL, so motion
 runs on the browser's own frame clock while every object keeps real 3D lighting.
@@ -29,9 +29,9 @@ CARDS = [
 N = len(CARDS)
 
 THEMES = {
-    "light": dict(accent="#0B3FFF", ink="#0A1230", cross="#7F93CF", border="#9DB7FF", shadow="#0A1F6B", sh=.40, glow=.30, dot=.34, refl=.42,
-                  floor=("#EEF3FF", "#DCE6FF"), mirror=.35, haze="#FFFFFF", star="#FFFFFF", glint=.95, night="#3D5FD0", dusk=.62, rim="#FFFFFF"),
-    "dark": dict(accent="#0B3FFF", ink="#FFFFFF", cross="#5B74C9", border="#14235C", shadow="#000000", sh=.85, glow=.30, dot=.36, refl=.40,
+    "light": dict(accent="#C4D5FF", ink="#FFFFFF", border="#3F6BFF", shadow="#020B3A", sh=.60, glow=.42, dot=.34, refl=.40,
+                  floor=("#1A45D6", "#0A2AA6"), mirror=.55, haze="#C4D5FF"),
+    "dark": dict(accent="#3D6BFF", ink="#FFFFFF", cross="#5B74C9", border="#14235C", shadow="#000000", sh=.85, glow=.30, dot=.36, refl=.40,
                  floor=("#040818", "#02040B"), mirror=.75, haze="#3D68FF", star="#FFFFFF", glint=.95, night="#02030A", dusk=.94, rim="#9DB7FF"),
 }
 
@@ -140,17 +140,35 @@ def pchip(xs, ys):
     return f
 
 
-_x = pchip([-4, -3, -2, -1, 0, 1, 2, 3, 4], [-760, -660, -490, -285, 0, 285, 490, 660, 760])
 
 
 def scale(u):
     return 1 / (1 + .46 * abs(u) ** 1.3 * (1 if abs(u) < 1 else abs(u) ** -.25))
 
 
-def place(u):
+MARGIN = 90.0
+
+
+def track(sprites, i):
+    """x(u) for object i, measured on real outlines: centred on stage, outermost edges exactly on the margin,
+    and halfway between its two neighbours in the slots in between."""
+    v = lambda n, u: sprites[(i + n) % N][frame(u)]
+    mid = lambda q: q.x + q.w / 2
+    k1, k2 = scale(1), scale(2)
+    left = lambda q: MARGIN - k2 * q.x                       # origin that puts an object's outline on the margin
+    right = lambda q: W - MARGIN - k2 * (q.x + q.w)
+    a = left(v(-1, -2)) + k2 * (v(-1, -2).x + v(-1, -2).w)   # inner edge of the left neighbour
+    b = CX - v(1, 0).w / 2                                   # left edge of the object on stage
+    c, d = CX + v(-1, 0).w / 2, right(v(1, 2)) + k2 * v(1, 2).x
+    xl, xr = left(v(0, -2)), right(v(0, 2))
+    return pchip([-4, -3, -2, -1, 0, 1, 2, 3, 4], [xl - 270, xl - 175, xl, (a + b) / 2 - k1 * mid(v(0, -1)), CX - mid(v(0, 0)),
+                                                  (c + d) / 2 - k1 * mid(v(0, 1)), xr, xr + 175, xr + 270])
+
+
+def place(u, x=None):
     """x, floor line, scale and opacity for an object u steps from centre."""
     k = scale(u)
-    return CX + _x(u), FLOOR - 25 * (1 - k), k, max(0.0, min(1.0, (2.85 - abs(u)) / .7))
+    return (x(u) if x else 0), FLOOR - 25 * (1 - k), k, max(0.0, min(1.0, (2.85 - abs(u)) / .7))
 
 
 def yaw(u):
@@ -312,6 +330,8 @@ def render(theme, sprites, cosmos, inter, mono):
     half = [sprites[i][frame(0)].w / 2 for i in range(N)]
     mid_x = [sprites[i][frame(0)].x + half[i] for i in range(N)]
 
+    lane = [track(sprites, i) for i in range(N)]
+
     def sampled(fn, i, z):
         """Hold the last on-screen value while this layer is hidden: no wasted keyframes."""
         cache, last = {}, None
@@ -336,7 +356,7 @@ def render(theme, sprites, cosmos, inter, mono):
 
     def layer(i, z, kind):
         at = lambda fn, tol, attr="", kind_=None, nd=2: anim(attr, sampled(fn, i, z), tol, nd, kind_)
-        m, ma = at(lambda u: place(u)[:2], .03, kind_="translate")
+        m, ma = at(lambda u: place(u, lane[i])[:2], .03, kind_="translate")
         k, ka = at(lambda u: (place(u)[2],), .0006, kind_="scale", nd=4)
         op, oa = at(lambda u: (place(u)[3],), .006, "opacity", nd=3)
         vis, va = switch(lambda t: zone(rel(i, t)) == z and place(rel(i, t))[3] > 0)
@@ -400,6 +420,6 @@ if __name__ == "__main__":
     sprites = load(a.sprites, a.quality)
     inter, mono = Face(a.inter), Face(a.mono)
     for theme in THEMES:
-        out = ROOT / f"assets/stack-v19-{theme}.svg"
+        out = ROOT / f"assets/stack-v20-{theme}.svg"
         out.write_text(render(theme, sprites, a.space, inter, mono))
         print(out.name, out.stat().st_size // 1024, "KB")

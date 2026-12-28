@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Profile header: a ray-traced black hole in the cobalt cosmos (assets/header-v16-{light,dark}.svg).
+"""Profile header: a ray-traced black hole in the cobalt cosmos (assets/header-v17-{light,dark}.svg).
 
     python3 scripts/header.py SPACE_DIR --bold Inter-ExtraBold.otf --mono JetBrainsMono.woff2
 """
@@ -262,8 +262,8 @@ if __name__ == "__main__":
             t_ = space_ss((np.arange(low.shape[0]) / low.shape[0] - .10) / .90)[:, None, None]
             if dark:            # cobalt haze gathers at the horizon
                 low = 1 - (1 - low) * (1 - np.array([11, 63, 255]) / 255 * .20 * t_ ** 3)
-            else:               # cobalt overhead dissolves into daylight
-                low = low * (1 - t_) + np.array([238, 243, 255]) / 255 * t_
+            else:               # the same blue gas gathers into a soft glow at the horizon, behind the objects
+                low = low * (1 - .80 * t_ ** 1.5) + np.array([122, 156, 255]) / 255 * .80 * t_ ** 1.5
             Image.fromarray((np.clip(low, 0, 1) * 255 + .5).astype(np.uint8)).save(D / f"low-{th}-{k:02d}.png")
             ids.append(f'<image id="f{k}" x="{X0}" width="{X1 - X0}" height="{CARD}" href="{stack.webp(f_, 72)}"/>')
         out.insert(0, stack.dissolve(FRAMES, LOOP))
@@ -279,4 +279,4 @@ if __name__ == "__main__":
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{CARD}" viewBox="0 0 {W} {CARD}" fill="none" role="img" aria-labelledby="t"><title id="t">Alizhan Toleukhan — iOS &amp; Full-Stack Engineer, Software Engineering @ AITU</title>'
                f'<defs>{"".join(ids)}<clipPath id="c"><rect width="{W}" height="{CARD}" rx="16"/></clipPath><radialGradient id="s"><stop offset=".965" stop-color="{sc}"/><stop offset="1" stop-color="{sc}" stop-opacity="0"/></radialGradient></defs>'
                f'<g clip-path="url(#c)">{"".join(out)}</g><rect x=".5" y=".5" width="{W - 1}" height="{CARD - 1}" rx="15.5" stroke="{"#14235C" if dark else "#3F6BFF"}"/></svg>\n')
-        (ROOT / f"assets/header-v16-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")
+        (ROOT / f"assets/header-v17-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")
