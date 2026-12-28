@@ -5,6 +5,7 @@
 """
 import argparse, math, os, re
 from pathlib import Path
+from PIL import Image
 import bpy
 import numpy as np
 import shapely
@@ -28,7 +29,7 @@ def lin(h):
     return tuple(f(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)) + (1,)
 
 
-def mat(name, color, rough=.2, metal=0, coat=1, sss=0, trans=0, ior=1.5):
+def mat(name, color, rough=.2, metal=0, coat=1, sss=0, trans=0, ior=1.5, glow=None, power=0, wear=0, wear_scale=5):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
@@ -38,6 +39,23 @@ def mat(name, color, rough=.2, metal=0, coat=1, sss=0, trans=0, ior=1.5):
     s("Base Color", lin(color)); s("Roughness", rough); s("Metallic", metal); s("IOR", ior)
     s("Coat Weight", coat); s("Coat Roughness", .04); s("Transmission Weight", trans)
     s("Subsurface Weight", sss); s("Subsurface Radius", (.12, .08, .06))
+    if glow:
+        s("Emission Color", lin(glow)); s("Emission Strength", power)
+    if wear:            # fine scratches and handling marks: uneven gloss plus a whisper of relief
+        nt = m.node_tree
+        N, L = nt.nodes.new, nt.links.new
+        tc, big, fine, mp, add, rng, bump = (N(k) for k in ("ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeTexNoise", "ShaderNodeMapping", "ShaderNodeMath", "ShaderNodeMapRange", "ShaderNodeBump"))
+        big.inputs["Scale"].default_value, big.inputs["Detail"].default_value = wear_scale, 9
+        mp.inputs["Scale"].default_value = (3, 3, 70)
+        mp.inputs["Rotation"].default_value = (.3, .5, .2)
+        fine.inputs["Scale"].default_value, fine.inputs["Detail"].default_value = 3, 6
+        L(tc.outputs["Object"], big.inputs["Vector"]); L(tc.outputs["Object"], mp.inputs["Vector"]); L(mp.outputs[0], fine.inputs["Vector"])
+        L(big.outputs[0], add.inputs[0]); L(fine.outputs[0], add.inputs[1])
+        rng.inputs["From Min"].default_value, rng.inputs["From Max"].default_value = .75, 1.3
+        rng.inputs["To Min"].default_value, rng.inputs["To Max"].default_value = max(.04, rough - wear), rough + wear * 1.6
+        L(add.outputs[0], rng.inputs[0]); L(rng.outputs[0], b.inputs["Roughness"])
+        bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = .10, .01
+        L(add.outputs[0], bump.inputs["Height"]); L(bump.outputs[0], b.inputs["Normal"])
     return m
 
 
@@ -166,7 +184,9 @@ def fit(subs, w=None, h=None):
     return s, ((a + c) / 2, (b + d) / 2)
 
 
-def build(i, root):
+def build(i, root, theme=None):
+    if theme:
+        return build_space(i, root, theme)
     white = mat("white", "#FFFFFF", .16, sss=.05)
     if i == 0:      # Swift: thick app-icon block
         extrude("b", squircle(1), mat("o", "#FF4A17", .2, sss=.08), 1, (0, 0), .62, .13, parent=root, puff=.07)
@@ -219,6 +239,88 @@ def build(i, root):
             extrude(f"t{n}", p, m, k, o, .14, .014, -.18, root)
 
 
+def build_space(i, root, theme):
+    """Same shapes, each in its own material, meant to be lit by the nebula."""
+    k_ = 1.0 if theme == "dark" else .45           # emissive parts calm down at dawn
+    if i == 0:      # Swift: ember-hot enamel, incandescent bird
+        extrude("b", squircle(1), mat("o", "#F0380F", .22, sss=.10, glow="#FF3A08", power=.22 * k_, wear=.07), 1, (0, 0), .62, .13, parent=root, puff=.07)
+        s = subpaths(PATHS[0][0]); k, o = fit(s, w=1.34)
+        extrude("l", s, mat("hot", "#FFF3E4", .3, glow="#FFD9A8", power=1.5 * k_), k, o, .26, .035, -.40, root)
+    elif i == 1:    # TypeScript: anodised aluminium, polished letters
+        extrude("b", squircle(.93, 7), mat("b", "#2A7DF2", .30, metal=.70, coat=.6, wear=.05), 1, (0, 0), 1.25, .16, parent=root, puff=.07)
+        s = subpaths(PATHS[1][-1]); k, o = fit(s, w=1.06); o = (o[0] - .13 / k, o[1] - .30 / k)
+        extrude("l", s, mat("lt", "#FFFFFF", .16, metal=.15, glow="#DCE9FF", power=.55 * k_), k, o, .24, .03, -.70, root)
+    elif i == 2:    # Python: glazed porcelain
+        a, b = subpaths(PATHS[2][0]), subpaths(PATHS[2][1]); k, o = fit(a + b, h=2.12)
+        extrude("a", a, mat("pb", "#2468B4", .12, sss=.18, wear=.04), k, o, .62, .14, parent=root, puff=.06)
+        extrude("b", b, mat("py", "#FFBE12", .12, sss=.22, wear=.04), k, o, .62, .14, parent=root, puff=.06)
+    elif i == 3:    # Node.js: dark emerald metal, light-tube emblem
+        extrude("b", hexagon(1.12), mat("g", "#15803C", .24, metal=.55, coat=.8, wear=.06), 1, (0, 0), .66, .12, parent=root, puff=.05)
+        s = subpaths(PATHS[3][0]); k, o = fit(s, h=1.74)
+        extrude("l", s, mat("neon", "#C9FFD2", .3, glow="#6BFF8C", power=1.7 * k_), k, o, .2, .02, -.40, root)
+    elif i == 4:    # Flutter: solid coloured glass
+        s = subpaths(PATHS[4][0]); k, o = fit(s, h=2.1)
+        extrude("a", s[:1], mat("f1", "#6CCBFF", .04, trans=.62, ior=1.46, glow="#2FA8FF", power=.32 * k_), k, o, .56, .09, parent=root)
+        extrude("b", s[1:], mat("f2", "#1F7BFF", .04, trans=.55, ior=1.46, glow="#1560FF", power=.30 * k_), k, o, .56, .09, parent=root)
+    elif i == 5:    # Docker: satin-painted whale, enamelled steel containers
+        s = subpaths(PATHS[5][0]); k, o = fit(s, w=2.5)
+        area = lambda q: (lambda b: (b[2] - b[0]) * (b[3] - b[1]))(bounds([q])); s.sort(key=area, reverse=True)
+        extrude("w", s[:1], mat("w", "#0E7BE0", .24, metal=.25, sss=.05, wear=.07), k, o, .8, .16, parent=root, puff=.06)
+        extrude("eye", shape(lambda t: (-.80 + .055 * math.cos(t), .20 + .055 * math.sin(t))), mat("eye", "#FFFFFF", .1, glow="#CFE8FF", power=1.2 * k_), 1, (0, 0), .12, .04, -.43, root)
+        pal = ["#EEF2F8", "#5DB8FF", "#FFA51E", "#EEF2F8", "#FF5638", "#5DB8FF", "#EEF2F8", "#FFA51E", "#5DB8FF"]
+        for n, q in enumerate(s[1:]):
+            extrude(f"c{n}", [q], mat(f"c{n}", pal[n % len(pal)], .28, metal=.45, coat=.6, wear=.08), k, o, .56, .03, parent=root)
+    else:           # Bybit: minted, handled gold
+        build(6, root)
+        gold = mat("gold2", "#FFB338", .22, metal=1, coat=0, wear=.13, wear_scale=7)
+        let = mat("let", "#FFFFFF", .16, metal=.15, glow="#FFF4DC", power=.55 * k_)
+        face = mat("face2", "#0A0C12", .26, metal=.6, coat=.7, wear=.10)
+        for ob in root.children:
+            for n, m in enumerate(ob.data.materials):
+                nm = m.name.split(".")[0]
+                ob.data.materials[n] = gold if nm == "gold" else face if nm == "k" else let if nm == "white" else m
+
+
+def cosmos(sc, theme, sky):
+    """Swap the photo studio for the sky itself plus coloured rims, so gloss mirrors the nebula."""
+    for o in [o for o in bpy.data.objects if o.type == "LIGHT"]:
+        bpy.data.objects.remove(o)
+    im = np.asarray(Image.open(sky).convert("RGB").resize((1024, 232)), np.float32) / 255
+    im = np.where(im <= .04045, im / 12.92, ((im + .055) / 1.055) ** 2.4)
+    ring = np.concatenate([im, im[:, ::-1]], 1)                       # seamless 360 degrees
+    w = ring.shape[1]; up = np.zeros((512, w, 3), np.float32)
+    ys = np.clip(np.arange(512) / 512 * 232, 0, 231).astype(int); up = ring[ys]
+    low = np.array(lin("#070A14" if theme == "dark" else "#E9E4F0")[:3], np.float32) * np.ones((512, w, 3), np.float32) + up[::-1] * np.linspace(.85, .05, 512, dtype=np.float32)[:, None, None]
+    env = np.concatenate([up, low], 0)
+    b = bpy.data.images.new("env", w, 1024, float_buffer=True); b.colorspace_settings.name = "Non-Color"
+    b.pixels.foreach_set(np.dstack([env[::-1], np.ones((1024, w), np.float32)]).astype(np.float32).ravel()); b.update()
+    nt = sc.world.node_tree; bg = next(n for n in nt.nodes if n.type == "BACKGROUND")
+    for l in list(bg.inputs[0].links):
+        nt.links.remove(l)
+    e = nt.nodes.new("ShaderNodeTexEnvironment"); e.image = b; nt.links.new(e.outputs[0], bg.inputs[0])
+    bg.inputs[1].default_value = 2.0 if theme == "dark" else .42
+    def area(loc, size, power, col, sy=None):
+        l = bpy.data.lights.new("a", "AREA"); l.energy, l.size, l.color = power, size, lin(col)[:3]
+        if sy: l.shape, l.size_y = "RECTANGLE", sy
+        o = bpy.data.objects.new("a", l); sc.collection.objects.link(o); o.location = loc
+        o.rotation_euler = (-Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    if theme == "dark":
+        area((-3.2, -5.2, 4.4), 1.8, 210, "#F4F1FF")              # soft white key keeps the brand colours honest
+        area((-4.6, 1.8, 1.6), 1.0, 420, "#5AA0FF", 4.4)          # blue rim
+        area((4.6, 1.6, 1.8), 1.0, 470, "#FF6AA8", 4.4)           # magenta rim
+        area((.5, 2.8, 4.6), 3.2, 190, "#A98CFF")
+        area((5.2, -6.2, -.6), 3.0, 80, "#C9C6FF", 4.6)          # card that flat metal faces mirror
+        area((-5.4, -5.6, -.4), 2.6, 90, "#7FB4FF", 4.0)
+    else:
+        area((-3.4, -4.8, 4.6), 2.2, 360, "#FFF6EC")
+        area((5.0, -5.6, 1.2), 1.0, 90, "#FFFFFF", 4.6)
+        area((-4.6, 2.0, 1.8), 1.1, 280, "#8FB4FF", 4.4)
+        area((4.6, 1.8, 1.4), 1.1, 330, "#FFB48F", 4.4)
+        area((0, 1.5, 5), 4.2, 150, "#FFE9F2")
+    sc.cycles.film_transparent_glass = True
+    sc.cycles.film_transparent_roughness = .2
+
+
 def studio(size, spp):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
@@ -268,11 +370,14 @@ if __name__ == "__main__":
     ap.add_argument("out"); ap.add_argument("--yaw", nargs="+", type=float, default=[0])
     ap.add_argument("--only", nargs="+", type=int, default=list(range(7)))
     ap.add_argument("--size", type=int, default=512); ap.add_argument("--spp", type=int, default=64)
+    ap.add_argument("--theme", choices=("dark", "light")); ap.add_argument("--sky", help="sky image from space.py")
     a = ap.parse_args()
     Path(a.out).mkdir(parents=True, exist_ok=True)
     for i in a.only:
         sc, root = studio(a.size, a.spp)
-        build(i, root)
+        if a.theme:
+            cosmos(sc, a.theme, a.sky)
+        build(i, root, a.theme)
         for n, y in enumerate(a.yaw):
             f = Path(a.out).resolve() / f"{i}_{n:02d}.png"
             if f.exists():
