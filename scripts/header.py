@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Profile header: a ray-traced black hole in the cobalt cosmos (assets/header-v13-{light,dark}.svg).
+"""Profile header: a ray-traced black hole in the cobalt cosmos (assets/header-v14-{light,dark}.svg).
 
     python3 scripts/header.py SPACE_DIR --bold Inter-ExtraBold.otf --mono JetBrainsMono.woff2
 """
@@ -16,7 +16,7 @@ GAP, LOW = 21, 206                          # space between the two cards on Git
 H = CARD + GAP + LOW                        # both cards are cut from one and the same picture
 BX, BY, RS = 425, 190, 55.0                 # centre and Schwarzschild radius, svg units
 X0, X1 = 0, 850                           # animated window
-RIN, ROUT, FRAMES, LOOP = 2.42, 12.5, 48, 8.0
+RIN, ROUT, FRAMES, LOOP = 2.42, 12.5, 48, 11.0
 INCL, ROLL, DIST = np.radians(38), np.radians(-14), 34
 WIND, FALL = 2.1, .66                      # how tightly the inflow spirals; how far gas falls per loop (ln r)
 SS = 2
@@ -141,6 +141,67 @@ def infall(dark, count=58, seed=11, box=(0, CARD)):
     return f'<g stroke-linecap="round">{"".join(g)}</g>'
 
 
+# ---------------------------------------------------------------- the name falls in and comes back
+CYCLE, FALL_AT, BACK_AT = 16.0, 9.2, 12.0
+
+
+def glyphs(face, text, size, base, track):
+    """Letters as separate outlines, each centred on its own origin: [(path, x, y)]"""
+    k = size / face.u; names = [face.c[ord(c)] for c in text]
+    adv = [face.g[n].width * k + track for n in names]
+    x, out = BX - (sum(adv) - track) / 2, []
+    for n, a in zip(names, adv):
+        pen = stack.SVGPathPen(face.g, ntos=lambda v: stack.num(v, 2)); h = size * .35
+        face.g[n].draw(stack.TransformPen(pen, (k, 0, 0, -k, -(a - track) / 2, h)))
+        if pen.getCommands():
+            out.append((pen.getCommands(), x + (a - track) / 2, base - h))
+        x += a
+    return out
+
+
+def journey(path, x, y, fall, back, fill, op=1):
+    """One letter: rest, spiral into the centre while being stretched, arrive again along the outer spiral."""
+    dx, dy = x - BX, y - BY; r0, a0 = max(np.hypot(dx, dy), .5), np.arctan2(dy, dx)
+    T_IN, T_OUT = 1.55, 1.9
+    def state(t):
+        if fall < t < fall + T_IN:                      # tidal pull: slow start, runaway finish
+            q = ((t - fall) / T_IN) ** 2.6; rr = r0 * (1 - q); w = 1.5 * np.log(1 / max(1 - q, .03)) + .9 * q
+            c = (1 - q) ** .75; pull = 1 + 1.5 * np.sin(np.pi * min(q * 1.05, 1)) ** 1.2
+            return rr, a0 - w, -w, c * pull, c / pull ** .75, min(1, (1 - q) * 6)
+        if fall + T_IN <= t <= back:
+            return 0, a0, 0, .001, .001, 0
+        if back < t < back + T_OUT:                     # caught by the flow, brakes into place
+            e = 1 - (1 - (t - back) / T_OUT) ** 3.4; u = 1 - e; far = 470
+            rr = r0 + (far - r0) * u ** 1.15; w = 2.5 * u ** .9; pull = 1 + 1.1 * u
+            c = 1 - .45 * u
+            return rr, a0 + w, w, c / pull ** .5, c * pull, min(1, (t - back) / T_OUT * 4)
+        return r0, a0, 0, 1, 1, 1
+    ts = sorted({0, fall, back, CYCLE, *np.linspace(fall, fall + T_IN, 40), *np.linspace(back, back + T_OUT, 46)})
+    st = [state(t) for t in ts]
+    rows = dict(t=[(BX + a[0] * np.cos(a[1]), BY + a[0] * np.sin(a[1])) for a in st],
+                b=[(np.degrees(a[1]),) for a in st], s=[(a[3], a[4]) for a in st], c=[(np.degrees(a[2] - a[1]),) for a in st], o=[(a[5] * op,) for a in st])
+    def an(key, kind, tol, nd):
+        v = rows[key]; keep = stack.simplify(ts, v, tol)
+        f_ = lambda q: " ".join(stack.num(float(z), nd) for z in q)
+        tag = f'<animateTransform attributeName="transform" type="{kind}"' if kind else '<animate attributeName="opacity"'
+        return f_(v[0]), f'{tag} dur="{CYCLE:g}s" repeatCount="indefinite" keyTimes="{";".join(stack.num(ts[i] / CYCLE, 5) for i in keep)}" values="{";".join(f_(v[i]) for i in keep)}"/>'
+    t0, t1 = an("t", "translate", .06, 2); b0, b1 = an("b", "rotate", .25, 1); s0, s1 = an("s", "scale", .006, 3); c0, c1 = an("c", "rotate", .25, 1); o0, o1 = an("o", None, .01, 3)
+    return (f'<g transform="translate({t0})" opacity="{o0}">{t1}{o1}<g transform="rotate({b0})">{b1}<g transform="scale({s0})">{s1}<g transform="rotate({c0})">{c1}'
+            f'<path fill="{fill}" d="{path}"/></g></g></g></g>')
+
+
+def lettering(bold, mono):
+    L = [(g, "#fff", 0) for w, b in (("Alizhan", BY - 39), ("Toleukhan", BY + 8)) for g in glyphs(bold, w, 49, b, -1.5)]
+    L += [(g, "#B4C6FF", 1) for w, b in (("iOS & Full-Stack Engineer", BY + 35), ("Software Engineering @ AITU", BY + 52)) for g in glyphs(mono, w, 12, b, .1)]
+    far = max(np.hypot(g[1] - BX, g[2] - BY) for g, _, _ in L); out = []; rnd = random.Random(2)
+    for n, (g, col, small) in enumerate(L):
+        d = np.hypot(g[1] - BX, g[2] - BY) / far
+        fall = FALL_AT + .95 * d + rnd.uniform(0, .10)               # the nearest letters go first
+        back = BACK_AT + (.085 * n if not small else 1.0 + .012 * (n - 16)) + rnd.uniform(0, .05)
+        out.append(journey(*g, fall, back, col))
+    return "".join(out)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__); ap.add_argument("space"); ap.add_argument("--bold", required=True); ap.add_argument("--mono", required=True)
     A = ap.parse_args(); D = Path(A.space); space.C = space.lib()
@@ -197,11 +258,13 @@ if __name__ == "__main__":
         out.append(infall(dark))
         # type sits in the shadow itself, the one perfectly black and still place in the picture
         out.append(f'<circle cx="{BX}" cy="{BY}" r="{RS * 2.6 * 1.028:.1f}" fill="url(#s)"/>')
-        out.append(f'<g fill="#fff"><path d="{bold.text("Alizhan", 49, BX, BY - 39, "middle", -1.5)}"/><path d="{bold.text("Toleukhan", 49, BX, BY + 8, "middle", -1.5)}"/></g>')
-        out.append(f'<g fill="#B4C6FF"><path d="{mono.text("iOS & Full-Stack Engineer", 12, BX, BY + 35, "middle", .1)}"/><path d="{mono.text("Software Engineering @ AITU", 12, BX, BY + 52, "middle", .1)}"/></g>')
+        # the light ring flares as the name disappears
+        a_, b_ = (FALL_AT + 1.5) / CYCLE, (BACK_AT + .5) / CYCLE
+        out.append(f'<circle cx="{BX}" cy="{BY}" r="{RS * 2.72:.1f}" stroke="#DCE6FF" stroke-width="2.2" opacity="0"><animate attributeName="opacity" dur="{CYCLE:g}s" repeatCount="indefinite" keyTimes="0;{a_:.4f};{(a_ + b_) / 2:.4f};{b_:.4f};1" values="0;0;.95;0;0"/></circle>')
+        out.append(lettering(bold, mono))
         out.append(f'<g transform="translate({BX - 86} {BY + 67})"><rect width="172" height="30" rx="6" fill="#0B3FFF"/><path fill="#fff" d="{mono.text("alizhan-t.github.io", 11, 13, 18.8, track=.1)}"/><path d="M149 18.6L156 11.6M150.2 11.6H156V17.4" stroke="#fff" stroke-width="1.5"/></g>')
         sc = "#000003" if dark else "#020722"
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{CARD}" viewBox="0 0 {W} {CARD}" fill="none" role="img" aria-labelledby="t"><title id="t">Alizhan Toleukhan — iOS &amp; Full-Stack Engineer, Software Engineering @ AITU</title>'
                f'<defs>{"".join(ids)}<clipPath id="c"><rect width="{W}" height="{CARD}" rx="16"/></clipPath><radialGradient id="s"><stop offset=".965" stop-color="{sc}"/><stop offset="1" stop-color="{sc}" stop-opacity="0"/></radialGradient></defs>'
                f'<g clip-path="url(#c)">{"".join(out)}</g><rect x=".5" y=".5" width="{W - 1}" height="{CARD - 1}" rx="15.5" stroke="{"#14235C" if dark else "#3F6BFF"}"/></svg>\n')
-        (ROOT / f"assets/header-v13-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")
+        (ROOT / f"assets/header-v14-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")
