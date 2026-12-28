@@ -30,9 +30,9 @@ N = len(CARDS)
 
 THEMES = {
     "light": dict(bg=("#FBFAF6", "#F5F0E6", "#E6DED0"), border="#D9D2C5", ink="#1C1917",
-                  cross="#B8B0A2", line="#8C8478", shadow="#3B3226", sh=.34, glow=.20, dot=.30, dim=.26),
+                  cross="#B8B0A2", line="#8C8478", shadow="#3B3226", sh=.34, glow=.20, dot=.30, dim=.26, orb=.42, lit=.62, halo=1, refl=.34),
     "dark": dict(bg=("#0E1420", "#0B0F18", "#05070B"), border="#1E293B", ink="#F5F5F4",
-                 cross="#475569", line="#3B6E8F", shadow="#000000", sh=.75, glow=.26, dot=.34, dim=.36),
+                 cross="#475569", line="#3B6E8F", shadow="#000000", sh=.75, glow=.26, dot=.34, dim=.36, orb=.50, lit=.70, halo=1, refl=.42),
 }
 
 # ---------------------------------------------------------------- timeline
@@ -213,6 +213,55 @@ def icons():
 
 
 # ---------------------------------------------------------------- scene
+def mix(a, b, f):
+    h = lambda c: [int(c[k:k + 2], 16) for k in (1, 3, 5)]
+    return "#" + "".join(f"{round(x + (y - x) * f):02X}" for x, y in zip(h(a), h(b)))
+
+
+def orbits(T):
+    """Backdrop: tilted orbits echoing the header vortex, with satellites in the stack colours."""
+    cx, cy, o = W / 2, 208, []
+    loop = 'repeatCount="indefinite"'
+    # tint follows the cover on stage
+    keys, cols = [0.0], [CARDS[0][5]]
+    for a, b, i, j in segs:
+        keys += [a, b]
+        cols += [CARDS[i][5], CARDS[j][5]]
+    keys.append(TOTAL); cols.append(CARDS[0][5])
+    tint = f'<animate attributeName="stroke" dur="{TOTAL:g}s" {loop} keyTimes="{";".join(num(k / TOTAL, 5) for k in keys)}" values="{";".join(cols)}"/>'
+    # parallax: the backdrop drifts against the camera
+    v, a = anim("", lambda t: (30 - 10 * pos(t), 0), .04, 2, "translate")
+    o.append(f'<g transform="translate({v})">{a}<g transform="rotate(-9 {cx:g} {cy})">')
+    o.append(f'<animateTransform attributeName="transform" type="rotate" dur="16s" {loop} calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1" values="-10.5 {cx:g} {cy};-7 {cx:g} {cy};-10.5 {cx:g} {cy}"/>')
+    lit, plain, sats = [], [], []
+    for k in range(11):
+        rx = 215 + 52 * k
+        ry = rx * (.30 - .004 * k)
+        n = 720
+        q = [(rx * math.cos(2 * math.pi * m / n), ry * math.sin(2 * math.pi * m / n)) for m in range(n + 1)]
+        L = sum(math.dist(x, y) for x, y in zip(q, q[1:]))
+        plain.append(f'<ellipse cx="{cx:g}" cy="{cy}" rx="{rx}" ry="{ry:.1f}"/>')
+        per = L / 2
+        dash = " ".join(f"{per * f:.3f}" for f in (.23, .10, .05, .21, .12, .29))
+        ring = (f'<ellipse cx="{cx:g}" cy="{cy}" rx="{rx}" ry="{ry:.1f}" stroke-dasharray="{dash}" stroke-width="{1.9 - .05 * k:.2f}" stroke-opacity="{{}}">'
+                f'<animate attributeName="stroke-dashoffset" from="{per * k / 11:.3f}" to="{per * k / 11 - per:.3f}" dur="{13 + 1.7 * k:.1f}s" {loop}/></ellipse>')
+        (lit if k % 3 == 1 else plain).append(ring.format(T["lit"] if k % 3 == 1 else T["orb"]))
+    o.append(f'<g stroke="{T["line"]}" stroke-width="1" stroke-opacity="{T["orb"] * .42:.3f}" stroke-linecap="round">{"".join(plain)}</g>')
+    o.append(f'<g stroke="{CARDS[0][5]}" stroke-linecap="round">{tint}{"".join(lit)}</g>')
+    for i, c in enumerate(CARDS):
+        k = (2, 7, 4, 9, 6, 8, 5)[i]
+        rx = 215 + 52 * k
+        ry = rx * (.30 - .004 * k)
+        d = f"M{cx - rx:.1f} {cy}a{rx} {ry:.1f} 0 1 1 {2 * rx} 0a{rx} {ry:.1f} 0 1 1 -{2 * rx} 0"
+        dur = 24 + 3.5 * k
+        o.append(f'<g><circle r="17" fill="url(#g{i})" opacity="{T["halo"]}"/><circle r="{4.4 - .5 * (i % 3):g}" fill="{c[5]}"/>'
+                 f'<animateMotion dur="{dur:g}s" begin="-{dur * ((i * .382 + .06) % 1):.2f}s" {loop} path="{d}"/></g>')
+    o.append("</g></g>")
+    # keep the caption area calm
+    o.append(f'<rect y="330" width="{W}" height="{H - 330}" fill="url(#calm)"/>')
+    return "".join(o)
+
+
 def render(theme, inter, mono):
     T = THEMES[theme]
     o, defs = [], []
@@ -245,11 +294,21 @@ def render(theme, inter, mono):
                     f'<path fill="{ink}" fill-opacity=".72" d="{mono.text(sub, 9.6, 100, 11.5, "end", 1)}"/></g>')
         defs.append(f'<path id="s{i}" fill="{ink}" fill-opacity=".88" d="{mono.text(name.upper(), 9.6, 0, 3.4, "middle", 1.5)}"/>')
 
+    mid = lambda y: mix(T["bg"][1], T["bg"][2], (y / H - .55) / .45)
+    defs.append(f'<linearGradient id="calm" x2="0" y2="1"><stop stop-color="{mid(330)}" stop-opacity="0"/><stop offset=".42" stop-color="{mid(396)}" stop-opacity=".88"/><stop offset="1" stop-color="{T["bg"][2]}" stop-opacity=".94"/></linearGradient>')
+    for i, c in enumerate(CARDS):
+        lo = mix(c[2], c[3], .7) if theme == "light" else c[2]
+# opaque where it is strong, so overlapping reflections hide each other like the cards do
+        st = [(0, mix(mid(338), lo, T["refl"] * 1.25), 1), (.35, mix(mid(357), lo, T["refl"] * .6), 1),
+              (.7, mix(mid(376), lo, T["refl"] * .2), .75), (1, mid(392), 0)]
+        defs.append(lg(f"m{i}", st, ' x2="0" y2="1"'))
+
     # --- backdrop
     o.append(f'<rect width="{W}" height="{H}" fill="url(#bg)"/>')
     for i in range(N):
         v, a = anim("opacity", lambda t: (max(0, 1 - abs(i - pos(t)) * 1.6),), .01, 3)
         o.append(f'<ellipse cx="{522 + 24.8 * i + 40:g}" cy="216" rx="330" ry="215" fill="url(#g{i})" opacity="{v}">{a}</ellipse>')
+    o.append(orbits(T))
     o.append(f'<path d="M42 28.5V43.5M34.5 36H49.5M1233 28.5V43.5M1225.5 36H1240.5" stroke="{T["cross"]}" stroke-width="1.5"/>')
     o.append(f'<path fill="{T["ink"]}" d="{mono.text("II · TECH STACK", 15.6, 64, 41.5, track=3.1)}"/>')
     o.append(f'<rect x="90" y="355" width="1100" height="1.3" fill="url(#fl)"/>')
@@ -271,6 +330,13 @@ def render(theme, inter, mono):
         x, xa = anim("", lambda t: cx(t) + (0,), .03, 2, "translate")
         s.append(f'<g visibility="{vis}">{va}<g transform="translate({x})">{xa}')
         A = lambda attr, fn, tol, nd=2, kind=None: anim(attr, lambda t: fn(cu(t)), tol, nd, kind)
+        # reflection in the glossy floor
+        def mirror(q):
+            f_ = FACE(q)
+            x2, y2, x3, y3 = f_[4:]
+            return [x3, y3 + 2, x2, y2 + 2, x2, 2 * y3 - y2 + 56, x3, y3 + 56]
+        v, a = A("points", mirror, .06)
+        s.append(f'<polygon points="{v}" fill="url(#m{i})">{a}</polygon>')
         # contact shadow
         v, a = A("rx", lambda q: (150 - 72 * turn(q) ** 2,), .1, 1)
         s.append(f'<ellipse cy="349" ry="11" fill="url(#sh)" rx="{v}">{a}</ellipse>')
