@@ -113,7 +113,28 @@ def moon(n, cols, seed, night):
     return np.dstack([srgb(c), a])
 
 
+TONE = {     # luminance -> colour: everything lives between ink, the avatar's cobalt and white
+    "dark": [(0, "#02040C"), (.10, "#050C2A"), (.26, "#08218A"), (.44, "#0B3FFF"), (.66, "#6E92FF"), (.86, "#DCE6FF"), (1, "#FFFFFF")],
+    "light": [(0, "#0B3FFF"), (.40, "#4F7BFF"), (.60, "#9DB7FF"), (.78, "#D6E1FF"), (.92, "#F4F7FF"), (1, "#FFFFFF")],
+    "grey": [(0, "#05070F"), (.5, "#7C879F"), (1, "#FFFFFF")],
+}
+
+
+def tone(a, key, gain=1.0, gamma=1.0):
+    L = np.clip((a[..., 0] * .30 + a[..., 1] * .52 + a[..., 2] * .18) * gain, 0, 1) ** gamma
+    k = [q for q, _ in TONE[key]]; c = np.array([[int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)] for _, h in TONE[key]])
+    out = np.stack([np.interp(L, k, c[:, m]) for m in range(3)], -1)
+    return np.dstack([out, a[..., 3]]) if a.shape[2] == 4 else out
+
+
 def save(name, a, q=88):
+    th = "light" if name.endswith("light") else "dark"
+    if name.startswith("sky") or name.startswith("head"):
+        a = tone(a, th, *(((.90, 1.42) if name.startswith("sky") else (1.0, 1.32)) if th == "dark" else (1.06, 1.15)))
+    elif name.startswith(("mist", "gas", "ring")):
+        a = tone(a, th, 1.0 if th == "dark" else 1.05)
+    elif name.startswith("moon"):
+        a = tone(a, "grey", 1.05)
     im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8), "RGBA" if a.shape[2] == 4 else "RGB")
     im.save(OUT / f"{name}.png")
 
@@ -211,13 +232,13 @@ def galaxy(n, theme):
     disk = np.exp(-r / .30) * np.clip((1 - r) * 3, 0, 1)
     blue = disk * (.10 + 1.9 * arm * (1 + 2.2 * f_)) * np.clip(r / .12, 0, 1)
     core = 1.9 * np.exp(-(r / .085) ** 1.15) + .30 * np.exp(-r / .17)
-    img = np.clip(blue, 0, None)[..., None] * (rgb("#7FB0FF") * 1.7) + core[..., None] * rgb("#FFD9A6")
+    img = np.clip(blue, 0, None)[..., None] * (rgb("#7FB0FF") * 1.7) + core[..., None] * rgb("#DCE6FF")
     img *= (1 - .72 * dust * np.clip(r / .1, 0, 1) * (r < .8))[..., None]
     rng = np.random.default_rng(2); m = 1500
     R, A = rng.exponential(.27, m), rng.uniform(0, 7, m)
     X, Y = ((R * np.cos(A) + 1) * n / 2).astype(int), ((R * np.sin(A) + 1) * n / 2).astype(int)
     ok = (R < .95) & (X > 0) & (X < n) & (Y > 0) & (Y < n); X, Y = X[ok], Y[ok]
-    pink = rgb("#FF7FA8"); hot = rgb("#BFD8FF")
+    pink = rgb("#8FB0FF"); hot = rgb("#BFD8FF")
     np.add.at(img, (Y, X), (np.where(rng.random(len(X))[:, None] < .25, pink, hot) * (arm[Y, X] * rng.pareto(2, len(X)) * .8)[:, None]))
     img = 1 - np.exp(-img * 2.1)
     a = img.max(-1); c = img / np.maximum(a, 1e-3)[..., None]
@@ -241,7 +262,7 @@ if __name__ == "__main__":
     for th in ("dark", "light"):
         save(f"sky-{th}", sky(th, a.px, 4.2, SUNS)); mist(th, a.px)
         save(f"galaxy-{th}", galaxy(420, th))
-    for k, c in enumerate(("#8FC0FF", "#FFC890", "#FFFFFF")):
+    for k, c in enumerate(("#7FA2FF", "#C9D6FF", "#FFFFFF")):
         save(f"flare{k}", flare(300, c))
     for th, tex, ring, mo, lt, night in (("dark", ["#5A2E3E", "#B5654C", "#E8B48A", "#F6E2C6", "#C98A6E"], ("#D9B48C", "#8E7FA8"), ("#5D6B88", "#C7D2E8"), 1.0, .02),
                                          ("light", ["#C98F86", "#EDBFA4", "#FBE3CC", "#FFF6EA", "#EBC9C6"], ("#E8C9A6", "#B9B2DA"), ("#9FAACB", "#EEF2FC"), 1.1, .22)):

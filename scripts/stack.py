@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the Tech Stack carousel (assets/stack-v13-{light,dark}.svg).
+"""Compose the Tech Stack carousel (assets/stack-v14-{light,dark}.svg).
 
 Path-traced sprites from objects3d.py are placed and moved by SVG/SMIL, so motion
 runs on the browser's own frame clock while every object keeps real 3D lighting.
@@ -29,10 +29,10 @@ CARDS = [
 N = len(CARDS)
 
 THEMES = {
-    "light": dict(ink="#1B1B33", cross="#8C8FB5", border="#CFCFE4", shadow="#3A3A66", sh=.40, glow=.30, dot=.34, refl=.42,
-                  floor=("#F6F1F3", "#E4E3F2"), mirror=.80, haze="#FFFFFF", star="#FFFFFF", glint=.95, night="#6A6FA8", dusk=.62, rim="#FFFFFF"),
-    "dark": dict(ink="#F5F5F4", cross="#64748B", border="#1E293B", shadow="#000000", sh=.85, glow=.30, dot=.36, refl=.40,
-                 floor=("#070A14", "#04050A"), mirror=.85, haze="#7FA8FF", star="#FFFFFF", glint=.95, night="#02030A", dusk=.94, rim="#FFD9B8"),
+    "light": dict(accent="#0B3FFF", ink="#0A1230", cross="#7F93CF", border="#CBD7FA", shadow="#0A1F6B", sh=.40, glow=.30, dot=.34, refl=.42,
+                  floor=("#F7F9FF", "#E3EAFF"), mirror=.80, haze="#FFFFFF", star="#FFFFFF", glint=.95, night="#3D5FD0", dusk=.62, rim="#FFFFFF"),
+    "dark": dict(accent="#0B3FFF", ink="#FFFFFF", cross="#5B74C9", border="#14235C", shadow="#000000", sh=.85, glow=.30, dot=.36, refl=.40,
+                 floor=("#040818", "#02040B"), mirror=.85, haze="#3D68FF", star="#FFFFFF", glint=.95, night="#02030A", dusk=.94, rim="#9DB7FF"),
 }
 
 # ---------------------------------------------------------------- timeline
@@ -249,7 +249,7 @@ def space(theme, folder):
     o.append(f'<g clip-path="url(#cs)"><g>{drift}<use href="#sky"/><g fill="{T["star"]}">')
     twinkle = lambda lo, a, b: (f'<animate attributeName="opacity" dur="{rnd.uniform(a, b):.2f}s" begin="-{rnd.uniform(0, 9):.2f}s" {LOOP} calcMode="spline" '
                                 f'keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1" values="1;{lo};1"/>')
-    tints = ("#FFFFFF", "#CFE0FF", "#FFE3BE")
+    tints = ("#FFFFFF", "#CFDCFF", "#9DB7FF")
     for k in range(30):
         o.append(f'<circle cx="{rnd.uniform(0, W):.1f}" cy="{rnd.uniform(6, 285):.1f}" r="{rnd.uniform(.6, 1.1):.2f}" fill="{tints[k % 3]}">{twinkle(.1, 2.4, 6)}</circle>')
     o.append("</g></g>")
@@ -264,14 +264,14 @@ def space(theme, folder):
         o.append(f'<g>{sway("translate", f"{-amp} 0", f"{amp} 0", dur, off)}')
         for x, y, r_, c in group:
             o.append(f'<g transform="translate({x} {y}) scale({r_ * 1.15:.1f})"><use href="#fl{c}">{twinkle(.45, 3.5, 8)}</use></g>')
-        for _ in range(16):
+        for _ in range(12):
             o.append(f'<circle cx="{rnd.uniform(-20, W + 20):.1f}" cy="{rnd.uniform(6, 280):.1f}" r="{rnd.uniform(.8, 1.35):.2f}" fill="{tints[rnd.randrange(3)]}">{twinkle(.25, 3, 7)}</circle>')
         o.append("</g>")
 
     # nearer veil of gas moves the other way for depth
     o.append(f'<g>{sway("translate", "42 0", "-42 0", 30)}<use href="#mist"/></g>')
     d.append(grad("tr", [(0, T["star"], 0), (1, T["star"], .95)], ""))
-    for x, y, dur, off in ((230, 24, 9, 4), (820, 14, 13, 6), (560, 40, 17, 11), (1090, 20, 11, 9), (60, 90, 21, 15)):
+    for x, y, dur, off in ((230, 24, 15, 4), (820, 14, 23, 13)):
         o.append(f'<g transform="translate({x} {y}) rotate(21)"><g opacity="0"><animate attributeName="opacity" dur="{dur}s" begin="-{off}s" {LOOP} keyTimes="0;.012;.045;.07;1" values="0;1;1;0;0"/>'
                  f'<animateTransform attributeName="transform" type="translate" dur="{dur}s" begin="-{off}s" {LOOP} calcMode="spline" keyTimes="0;.07;1" keySplines=".3 0 .5 1;0 0 1 1" values="-140 0;330 0;330 0"/>'
                  f'<path d="M-150 0L0 -1.5A1.5 1.5 0 0 1 0 1.5Z" fill="url(#tr)"/></g></g>')
@@ -320,7 +320,7 @@ def render(theme, sprites, cosmos, inter, mono):
     rg = lambda i, c, a: f'<radialGradient id="{i}"><stop stop-color="{c}" stop-opacity="{a}"/><stop offset=".45" stop-color="{c}" stop-opacity="{a * .42:.3f}"/><stop offset="1" stop-color="{c}" stop-opacity="0"/></radialGradient>'
     defs.append(rg("sh", T["shadow"], T["sh"]))
     for i, c in enumerate(CARDS):
-        defs.append(rg(f"g{i}", c[2], T["glow"]))
+        defs.append(rg(f"g{i}", T["accent"], T["glow"]))
         for f, q in sprites[i].items():
             defs.append(f'<image id="o{i}_{f}" x="{q.x:.2f}" y="{q.y:.2f}" width="{q.w:.2f}" height="{q.h:.2f}" preserveAspectRatio="none" href="data:image/webp;base64,{q.data}"/>')
 
@@ -386,14 +386,6 @@ def render(theme, sprites, cosmos, inter, mono):
     for z in (3, 2, 1, 0):
         o += [layer(i, z, "solid") for i in range(N)]
 
-    # dust catching the light in front of the stage
-    rnd = random.Random(4)
-    for _ in range(16):
-        x, y, q, du = rnd.uniform(30, W - 30), rnd.uniform(150, 370), rnd.uniform(.8, 1.9), rnd.uniform(9, 17)
-        b_, dx_ = rnd.uniform(0, 17), rnd.uniform(-34, 34)
-        o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{q:.2f}" fill="{T["star"]}" opacity="0"><animate attributeName="opacity" dur="{du:.1f}s" begin="-{b_:.1f}s" {LOOP} values="0;.75;.3;.7;0"/>'
-                 f'<animateTransform attributeName="transform" type="translate" dur="{du:.1f}s" begin="-{b_:.1f}s" {LOOP} from="0 0" to="{dx_:.1f} -80"/></circle>')
-
     # --- caption + pager
     for i, c in enumerate(CARDS):
         def op(t):
@@ -416,7 +408,7 @@ def render(theme, sprites, cosmos, inter, mono):
         n = lambda t: max(0.0, 1 - abs(rel(i, t)))
         r, ra = anim("r", lambda t: (4.6 + 2.6 * n(t),), .02)
         v, a = anim("opacity", lambda t: (T["dot"] + (1 - T["dot"]) * n(t),), .006, 3)
-        o.append(f'<circle cx="{W / 2 + (i - 3) * 22:g}" cy="447.5" r="{r}" fill="{c[2]}" opacity="{v}">{ra}{a}</circle>')
+        o.append(f'<circle cx="{W / 2 + (i - 3) * 22:g}" cy="447.5" r="{r}" fill="{T["ink"]}" opacity="{v}">{ra}{a}</circle>')
 
     names = ", ".join(c[0] for c in CARDS)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" fill="none" role="img" aria-labelledby="t">'
@@ -436,6 +428,6 @@ if __name__ == "__main__":
     sprites = load(a.sprites, a.quality)
     inter, mono = Face(a.inter), Face(a.mono)
     for theme in THEMES:
-        out = ROOT / f"assets/stack-v13-{theme}.svg"
+        out = ROOT / f"assets/stack-v14-{theme}.svg"
         out.write_text(render(theme, sprites, a.space, inter, mono))
         print(out.name, out.stat().st_size // 1024, "KB")

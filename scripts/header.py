@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Place the header vortex in the same cosmos: python3 scripts/header.py SPACE_DIR  (header-v7 -> header-v8)"""
+"""Place the header vortex in the same cosmos: python3 scripts/header.py SPACE_DIR  (header-v7 -> header-v9)"""
 import random, re, sys
 from pathlib import Path
 import numpy as np
@@ -17,7 +17,7 @@ def sky(theme):
     if not f.exists():
         sun = [(-3.0, .5, -.5, .75, "#8FD0FF"), (3.1, .35, -.45, .75, "#FFB27A"), (0, -1.1, -.4, .35, "#9C8CFF"), (1.6, .9, -.4, .4, "#FF9A86")]
         a = space.sky(theme, PX, SEED, sun, (8.4, -.10, .60), (7000, 700), 12)
-        Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(f)
+        space.OUT = OUT; space.save(f"head-{theme}", a)
     return Image.open(f)
 
 
@@ -54,5 +54,8 @@ for th in ("light", "dark"):
     if th == "light":
         for a, b in (("#292524", "#2B2F6B"), ("#44403C", "#3F4379"), ("#78716C", "#6A6FA8"), ("#E4E4E7", "#FFFFFF"), ("#1C1917", "#1B1B33"), ("#D9D2C5", "#CFCFE4"), ("#D4CCC0", "#CFCFE4"), ("#B8B0A2", "#8C8FB5"), ("#FFFDF9", "#FFFFFF")):
             s = s.replace(a, b)
-    (ROOT / f"assets/header-v8-{th}.svg").write_text(s)
+    # the avatar's palette: cobalt, white, ink
+    for a, b in ((("#0052A5", "#0B3FFF"), ("#003C7A", "#0B3FFF")) if th == "light" else (("#F5EFE6", "#FFFFFF"), ("#CBD5E1", "#FFFFFF"), ("#E8DFD0", "#FFFFFF"), ("#38BDF8", "#5B82FF"))):
+        s = s.replace(a, b)
+    (ROOT / f"assets/header-v9-{th}.svg").write_text(s)
     print(th, len(s) // 1024, "KB")
