@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Profile header: a ray-traced black hole in the cobalt cosmos (assets/header-v12-{light,dark}.svg).
+"""Profile header: a ray-traced black hole in the cobalt cosmos (assets/header-v13-{light,dark}.svg).
 
     python3 scripts/header.py SPACE_DIR --bold Inter-ExtraBold.otf --mono JetBrainsMono.woff2
 """
@@ -11,7 +11,9 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 import space, stack
 
 ROOT = Path(__file__).resolve().parent.parent
-W, H, PX = 850, 380, 1.5
+W, CARD, PX = 850, 380, 1.5
+GAP, LOW = 21, 206                          # space between the two cards on GitHub; sky height of the lower card
+H = CARD + GAP + LOW                        # both cards are cut from one and the same picture
 BX, BY, RS = 425, 190, 55.0                 # centre and Schwarzschild radius, svg units
 X0, X1 = 0, 850                           # animated window
 RIN, ROUT, FRAMES, LOOP = 2.42, 12.5, 48, 8.0
@@ -35,7 +37,7 @@ def streaks(seed):
     q, f = np.meshgrid(np.linspace(0, 1, nr), np.arange(nf) / nf * 2 * np.pi, indexing="ij")
     P = lambda kr, kf, z: np.stack([np.cos(f) * kf + z, np.sin(f) * kf, q * kr + seed], -1)
     a = space.fbm(P(11, 1.1, 0), 5).reshape(nr, nf); b = space.fbm(P(40, 2.2, 7), 5).reshape(nr, nf); c = space.fbm(P(7, .8, 3), 3).reshape(nr, nf)
-    return np.clip(.70 + 1.15 * a + 1.15 * b + .7 * c, .05, 2.0).astype(np.float32)
+    return np.clip(.70 + 1.05 * a + .95 * b + .7 * c, .05, 2.0).astype(np.float32)
 
 
 def space_ss(x):
@@ -90,10 +92,10 @@ def shine(bg, E, A, dark, wide, shadow):
     veil = 1 - .90 * shadow
     bloom = (.30 * gaussian_filter(E, 3) + .22 * gaussian_filter(E, 11) + .45 * wide) * veil
     L = 1.05 * E + bloom
-    cool = np.array([11, 63, 255]) / 255 if dark else np.array([150, 182, 255]) / 255
+    cool = np.array([11, 63, 255]) / 255 if dark else np.array([92, 136, 255]) / 255
     body = (1 - np.exp(-(2.3 if dark else 1.5) * L))[..., None] * cool
-    core = (1 - np.exp(-(1.25 if dark else 1.7) * L ** (2.3 if dark else 1.6)))[..., None] * np.array([.93, .96, 1.0])
-    hide = (A * np.clip(E * 4, 0, 1))[..., None] * (.92 if dark else .35)
+    core = (1 - np.exp(-(1.15 if dark else 1.25) * L ** (2.3 if dark else 1.9)))[..., None] * np.array([.93, .96, 1.0])
+    hide = (A * np.clip(E * 4, 0, 1))[..., None] * (.92 if dark else .06)
     return 1 - (1 - bg * (1 - hide)) * (1 - body) * (1 - core)
 
 
@@ -117,12 +119,14 @@ def screen(r, ph):
     return BX + RS * (x * cr + y * sr), BY - RS * (-x * sr + y * cr)
 
 
-def infall(dark):
+def infall(dark, count=58, seed=11, box=(0, CARD)):
     """Stars torn into streaks: each runs down its own spiral, faster and longer the closer it gets."""
-    rnd, g = random.Random(11), []
-    for k in range(58):
+    rnd, g = random.Random(seed), []
+    while len(g) < count:
         r0, p0 = rnd.uniform(6.5, 13), rnd.uniform(0, 2 * np.pi); wind = rnd.uniform(1.8, 2.5)
         rr = np.geomspace(r0, 2.52, 90); x, y = screen(rr, p0 + wind * np.log(r0 / rr))
+        if ((y > box[0] + 6) & (y < box[1] - 6) & (x > 0) & (x < W)).mean() < .18:
+            continue
         L = float(np.hypot(np.diff(x), np.diff(y)).sum()); qx, qy = x[::2], y[::2]
         d = f"M{qx[0]:.1f} {qy[0]:.1f}" + "".join(f"Q{qx[i]:.1f} {qy[i]:.1f} {(qx[i] + qx[i + 1]) / 2:.1f} {(qy[i] + qy[i + 1]) / 2:.1f}" for i in range(1, len(qx) - 1))
         n = rnd.uniform(9, 22); m = rnd.uniform(60, 130); dur = rnd.uniform(3.4, 7.5); off = rnd.uniform(0, dur)
@@ -163,7 +167,7 @@ if __name__ == "__main__":
         blink = lambda lo, a, b: (f'<animate attributeName="opacity" dur="{rnd.uniform(a, b):.2f}s" begin="-{rnd.uniform(0, 9):.2f}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" '
                                   f'keySplines=".45 0 .55 1;.45 0 .55 1" values="1;{lo};1"/>')
         while len(tw) < 34:
-            x, y = rnd.uniform(8, W - 8), rnd.uniform(8, H - 8)
+            x, y = rnd.uniform(8, W - 8), rnd.uniform(8, CARD - 8)
             if clear(x, y): tw.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rnd.uniform(.5, 1):.2f}">{blink(.1, 2.6, 6)}</circle>')
         out.append(f'<g fill="#fff">{"".join(tw)}</g>')
         flare = stack.webp(Image.open(D / "flare2.png").resize((200, 200), Image.LANCZOS), 88)
@@ -171,20 +175,25 @@ if __name__ == "__main__":
             out.append(f'<image x="{x - r}" y="{y - r}" width="{2 * r}" height="{2 * r}" href="{flare}">{blink(.4, 4, 8)}</image>')
         # gas: opaque frames, each dissolving in over the one before it, so the flow is continuous and never pulses
         ids = []
+        # the lower card sees the thin outer gas, so the exposure opens up on the way down
+        lift = 1 + (.35 if dark else .30) * space_ss((np.arange(bg_h := cap.shape[0]) / PX - CARD + 30) / 90)[:, None]
         x_ = int(X0 * PX); bg, wd = base[:, x_:], wide[:, x_:]
         for k, (e, a) in enumerate(fr):
-            c = shine(bg, e, a, dark, wd, soft_cap[:, x_:])
+            c = shine(bg, e * lift, a, dark, wd * lift, soft_cap[:, x_:])
+            low = c[int((CARD + GAP) * PX):]
+            c = c[:int(CARD * PX)]
             f_ = Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype(np.uint8))
-            ids.append(f'<image id="f{k}" x="{X0}" width="{X1 - X0}" height="{H}" href="{stack.webp(f_, 72)}"/>')
-        n = FRAMES; gas = [f'<use href="#f0"/>']
-        for k in range(1, n + 1):
-            a, b, c = (k - 1) / n, k / n, (k + 1) / n
-            keys, vals = [0, a, b, c, c, 1], [0, 0, 1, 1, 0, 0]
-            if k >= n - 1: keys, vals = [0, a, b, 1], [0, 0, 1, 1]
-            if k == n: keys, vals = [0, a, 1], [0, 0, 1]
-            if a == 0: keys, vals = keys[1:], vals[1:]
-            gas.append(f'<use href="#f{k % n}" opacity="0"><animate attributeName="opacity" dur="{LOOP:g}s" repeatCount="indefinite" keyTimes="{";".join(f"{x:.5f}" for x in keys)}" values="{";".join(map(str, vals))}"/></use>')
-        out.insert(0, f'<g>{"".join(gas)}</g>')
+            yy_, xx_ = np.mgrid[0:low.shape[0], 0:low.shape[1]] / PX
+            calm = .62 * np.exp(-((xx_ - BX) / 170) ** 2 - ((yy_ - 28) / 60) ** 2)[..., None]
+            low = low * (1 - calm * (np.array([1.28, 1.12, .62]) if dark else np.array([1.30, 1.0, .06])))      # dims towards cobalt, never grey
+            t_ = space_ss((np.arange(low.shape[0]) / low.shape[0] - .10) / .90)[:, None, None]
+            if dark:            # cobalt haze gathers at the horizon
+                low = 1 - (1 - low) * (1 - np.array([11, 63, 255]) / 255 * .20 * t_ ** 3)
+            else:               # cobalt overhead dissolves into daylight
+                low = low * (1 - t_) + np.array([238, 243, 255]) / 255 * t_
+            Image.fromarray((np.clip(low, 0, 1) * 255 + .5).astype(np.uint8)).save(D / f"low-{th}-{k:02d}.png")
+            ids.append(f'<image id="f{k}" x="{X0}" width="{X1 - X0}" height="{CARD}" href="{stack.webp(f_, 72)}"/>')
+        out.insert(0, stack.dissolve(FRAMES, LOOP))
         out.append(infall(dark))
         # type sits in the shadow itself, the one perfectly black and still place in the picture
         out.append(f'<circle cx="{BX}" cy="{BY}" r="{RS * 2.6 * 1.028:.1f}" fill="url(#s)"/>')
@@ -192,7 +201,7 @@ if __name__ == "__main__":
         out.append(f'<g fill="#B4C6FF"><path d="{mono.text("iOS & Full-Stack Engineer", 12, BX, BY + 35, "middle", .1)}"/><path d="{mono.text("Software Engineering @ AITU", 12, BX, BY + 52, "middle", .1)}"/></g>')
         out.append(f'<g transform="translate({BX - 86} {BY + 67})"><rect width="172" height="30" rx="6" fill="#0B3FFF"/><path fill="#fff" d="{mono.text("alizhan-t.github.io", 11, 13, 18.8, track=.1)}"/><path d="M149 18.6L156 11.6M150.2 11.6H156V17.4" stroke="#fff" stroke-width="1.5"/></g>')
         sc = "#000003" if dark else "#020722"
-        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" fill="none" role="img" aria-labelledby="t"><title id="t">Alizhan Toleukhan — iOS &amp; Full-Stack Engineer, Software Engineering @ AITU</title>'
-               f'<defs>{"".join(ids)}<clipPath id="c"><rect width="{W}" height="{H}" rx="16"/></clipPath><radialGradient id="s"><stop offset=".965" stop-color="{sc}"/><stop offset="1" stop-color="{sc}" stop-opacity="0"/></radialGradient></defs>'
-               f'<g clip-path="url(#c)">{"".join(out)}</g><rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="15.5" stroke="{T["border"]}"/></svg>\n')
-        (ROOT / f"assets/header-v12-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{CARD}" viewBox="0 0 {W} {CARD}" fill="none" role="img" aria-labelledby="t"><title id="t">Alizhan Toleukhan — iOS &amp; Full-Stack Engineer, Software Engineering @ AITU</title>'
+               f'<defs>{"".join(ids)}<clipPath id="c"><rect width="{W}" height="{CARD}" rx="16"/></clipPath><radialGradient id="s"><stop offset=".965" stop-color="{sc}"/><stop offset="1" stop-color="{sc}" stop-opacity="0"/></radialGradient></defs>'
+               f'<g clip-path="url(#c)">{"".join(out)}</g><rect x=".5" y=".5" width="{W - 1}" height="{CARD - 1}" rx="15.5" stroke="{"#14235C" if dark else "#3F6BFF"}"/></svg>\n')
+        (ROOT / f"assets/header-v13-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")
