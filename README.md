@@ -1,9 +1,9 @@
 <p align="center">
   <a href="https://alizhan-t.github.io/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./assets/header-v9-dark.svg" />
-      <source media="(prefers-color-scheme: light)" srcset="./assets/header-v9-light.svg" />
-      <img src="./assets/header-v9-light.svg" width="100%" alt="Alizhan Toleukhan — iOS & Full-Stack Engineer" />
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/header-v10-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/header-v10-light.svg" />
+      <img src="./assets/header-v10-light.svg" width="100%" alt="Alizhan Toleukhan — iOS & Full-Stack Engineer" />
     </picture>
   </a>
 </p>
