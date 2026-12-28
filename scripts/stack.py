@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the Tech Stack carousel (assets/stack-v18-{light,dark}.svg).
+"""Compose the Tech Stack carousel (assets/stack-v19-{light,dark}.svg).
 
 Path-traced sprites from objects3d.py are placed and moved by SVG/SMIL, so motion
 runs on the browser's own frame clock while every object keeps real 3D lighting.
@@ -18,7 +18,7 @@ from fontTools.pens.transformPen import TransformPen
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
-W, H = 1275, 486
+W, H = 1275, 390
 
 # name, sub, accent
 CARDS = [
@@ -121,8 +121,8 @@ def switch(fn):
 
 
 # ---------------------------------------------------------------- stage
-CX, FLOOR = W / 2, 346.0
-UNIT = 121.0                      # svg units per blender unit at full size
+CX, FLOOR = W / 2, 287.0
+UNIT = 104.0                      # svg units per blender unit at full size
 FRAME = 3.1                       # blender units across one sprite
 YAWS = [-30 + 2.5 * k for k in range(25)]
 REST = 20.0                       # the object on stage rests slightly turned, to catch the light
@@ -150,7 +150,7 @@ def scale(u):
 def place(u):
     """x, floor line, scale and opacity for an object u steps from centre."""
     k = scale(u)
-    return CX + _x(u), FLOOR - 30 * (1 - k), k, max(0.0, min(1.0, (2.85 - abs(u)) / .7))
+    return CX + _x(u), FLOOR - 25 * (1 - k), k, max(0.0, min(1.0, (2.85 - abs(u)) / .7))
 
 
 def yaw(u):
@@ -217,7 +217,7 @@ def load(folder, quality):
 
 
 # ---------------------------------------------------------------- scene
-HORIZON = 304
+HORIZON = 250
 LOOP = 'repeatCount="indefinite"'
 
 
@@ -261,12 +261,12 @@ def space(theme, folder):
     twinkle = lambda lo, a, b: (f'<animate attributeName="opacity" dur="{rnd.uniform(a, b):.2f}s" begin="-{rnd.uniform(0, 9):.2f}s" {LOOP} calcMode="spline" '
                                 f'keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1" values="1;{lo};1"/>')
     d.append(f'<image id="fl" x="-1" y="-1" width="2" height="2" href="{webp(Image.open(Path(folder) / "flare2.png").resize((240, 240), Image.LANCZOS), 88)}"/>')
-    for x, y, r_ in ((94, 84, 30), (1168, 66, 34), (300, 40, 18)):
+    for x, y, r_ in ((94, 70, 26), (1176, 56, 30), (300, 36, 16)):
         o.append(f'<g transform="translate({x} {y}) scale({r_})"><use href="#fl">{twinkle(.4, 4, 8)}</use></g>')
-    o.append('<g stroke="#fff" stroke-linecap="round" stroke-width="2.1">' + "".join('<path d="' + "".join(f"M{rnd.uniform(0, W):.1f} {rnd.uniform(6, 190):.1f}h0" for _ in range(8)) + f'">{twinkle(.15, 2.8, 6)}</path>' for _ in range(5)) + "</g>")
+    o.append('<g stroke="#fff" stroke-linecap="round" stroke-width="2.1">' + "".join('<path d="' + "".join(f"M{rnd.uniform(0, W):.1f} {rnd.uniform(6, 150):.1f}h0" for _ in range(8)) + f'">{twinkle(.15, 2.8, 6)}</path>' for _ in range(5)) + "</g>")
     # stars are pulled up and out of this card, towards the hole in the one above
     top = header.CARD + header.GAP
-    o.append(f'<g transform="scale(1.5) translate(0 {-top})">{header.infall(theme == "dark", 5, 9, 11)}</g></g>')
+    o.append(f'<g transform="scale(1.5) translate(0 {-top})">{header.infall(theme == "dark", 5, 5, 11)}</g></g>')
 
     # mirror floor: blurred, flipped sky moving in step with the real one
     a, b = T["floor"]
@@ -301,9 +301,9 @@ def render(theme, sprites, cosmos, inter, mono):
     o += [sky, floor]
     for i in range(N):
         v, a = anim("opacity", lambda t: (max(0, 1 - abs(rel(i, t)) * 1.6),), .01, 3)
-        o.append(f'<ellipse cx="{CX:g}" cy="216" rx="330" ry="215" fill="url(#g{i})" opacity="{v}">{a}</ellipse>'
-                 f'<ellipse cx="{CX:g}" cy="352" rx="300" ry="46" fill="url(#g{i})" opacity="{v}">{a}</ellipse>')
-    o.append(f'<path fill="#fff" d="{mono.text("TECH STACK", 16.5, W / 2, 46, "middle", 3.2)}"/>')
+        o.append(f'<ellipse cx="{CX:g}" cy="180" rx="300" ry="180" fill="url(#g{i})" opacity="{v}">{a}</ellipse>'
+                 f'<ellipse cx="{CX:g}" cy="292" rx="270" ry="38" fill="url(#g{i})" opacity="{v}">{a}</ellipse>')
+    o.append(f'<path fill="#fff" d="{mono.text("TECH STACK", 15.5, W / 2, 34, "middle", 3.2)}"/>')
 
 
     # --- objects
@@ -353,7 +353,7 @@ def render(theme, sprites, cosmos, inter, mono):
 
     # glossy floor: mirrored objects, then a veil that swallows them towards the caption
     o.append(f'<g opacity="{T["refl"]}">' + "".join(layer(i, z, "mirror") for z in (3, 2, 1, 0) for i in range(N)) + "</g>")
-    o.append(f'<rect y="350" width="{W}" height="{H - 350}" fill="url(#veil)"/>')
+    o.append(f'<rect y="288" width="{W}" height="{H - 288}" fill="url(#veil)"/>')
     o += [layer(i, z, "shadow") for z in (3, 2, 1, 0) for i in range(N)]
     for z in (3, 2, 1, 0):
         o += [layer(i, z, "solid") for i in range(N)]
@@ -375,12 +375,12 @@ def render(theme, sprites, cosmos, inter, mono):
         v, a = anim("opacity", lambda t: (op(t),), .006, 3)
         m, ma = anim("", lambda t: (sh(t), 0), .05, 2, "translate")
         role = c[1].replace(" · ", "  /  ")
-        o.append(f'<g opacity="{v}">{a}<g transform="translate({m})">{ma}<path fill="{T["ink"]}" d="{inter.text(c[0], 31, W / 2, 415, "middle", -.5)}"/>'
-                 f'<path fill="{T["ink"]}" fill-opacity=".72" d="{mono.text(role, 14.6, W / 2, 438.5, "middle", .6)}"/></g></g>')
+        o.append(f'<g opacity="{v}">{a}<g transform="translate({m})">{ma}<path fill="{T["ink"]}" d="{inter.text(c[0], 27, W / 2, 334, "middle", -.5)}"/>'
+                 f'<path fill="{T["ink"]}" fill-opacity=".72" d="{mono.text(role, 14, W / 2, 355, "middle", .6)}"/></g></g>')
     for i, c in enumerate(CARDS):
         n = lambda t: max(0.0, 1 - abs(rel(i, t)))
         v, a = anim("opacity", lambda t: (.22 + .78 * n(t),), .006, 3)
-        o.append(f'<rect x="{W / 2 + (i - 3) * 38 - 15:g}" y="459" width="30" height="3" rx="1.5" fill="{T["ink"]}" opacity="{v}">{a}</rect>')
+        o.append(f'<rect x="{W / 2 + (i - 3) * 38 - 15:g}" y="371" width="30" height="3" rx="1.5" fill="{T["ink"]}" opacity="{v}">{a}</rect>')
 
     names = ", ".join(c[0] for c in CARDS)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" fill="none" role="img" aria-labelledby="t">'
@@ -400,6 +400,6 @@ if __name__ == "__main__":
     sprites = load(a.sprites, a.quality)
     inter, mono = Face(a.inter), Face(a.mono)
     for theme in THEMES:
-        out = ROOT / f"assets/stack-v18-{theme}.svg"
+        out = ROOT / f"assets/stack-v19-{theme}.svg"
         out.write_text(render(theme, sprites, a.space, inter, mono))
         print(out.name, out.stat().st_size // 1024, "KB")

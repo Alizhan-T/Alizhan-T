@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Profile header: a ray-traced black hole in the cobalt cosmos (assets/header-v15-{light,dark}.svg).
+"""Profile header: a ray-traced black hole in the cobalt cosmos (assets/header-v16-{light,dark}.svg).
 
     python3 scripts/header.py SPACE_DIR --bold Inter-ExtraBold.otf --mono JetBrainsMono.woff2
 """
@@ -11,10 +11,10 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 import space, stack
 
 ROOT = Path(__file__).resolve().parent.parent
-W, CARD, PX = 850, 380, 1.5
-GAP, LOW = 21, 206                          # space between the two cards on GitHub; sky height of the lower card
+W, CARD, PX = 850, 300, 1.5
+GAP, LOW = 21, 168                          # space between the two cards on GitHub; sky height of the lower card
 H = CARD + GAP + LOW                        # both cards are cut from one and the same picture
-BX, BY, RS = 425, 190, 55.0                 # centre and Schwarzschild radius, svg units
+BX, BY, RS = 425, 150, 45.0                 # centre and Schwarzschild radius, svg units
 X0, X1 = 0, 850                           # animated window
 RIN, ROUT, FRAMES, LOOP = 2.42, 12.5, 48, 11.0
 INCL, ROLL, DIST = np.radians(38), np.radians(-14), 34
@@ -77,7 +77,7 @@ def starfield(dark):
     h, w = int((H + 8) * PX), int((W + 60) * PX); rng = np.random.default_rng(4)
     y, x = np.mgrid[0:h, 0:w] / PX
     n = space.fbm(np.stack([x / 260, y / 260, 0 * x], -1), 5).reshape(h, w)
-    lo, hi = (space.rgb("#01030B"), space.rgb("#071C6E")) if dark else (space.rgb("#0733E6"), space.rgb("#2D5CFF"))
+    lo, hi = (space.rgb("#01030B"), space.rgb("#071C6E")) if dark else (space.rgb("#0527B4"), space.rgb("#1440D6"))
     k = np.clip(.32 + .9 * n, 0, 1)[..., None] * (.75 if dark else 1)
     img = (lo * (1 - k) + hi * k).astype(np.float32); T = np.ones((h, w), np.float32)
     cols = [np.array(c, np.float32) for c in ((1, 1, 1), (.80, .88, 1), (.66, .78, 1))]
@@ -92,9 +92,9 @@ def shine(bg, E, A, dark, wide, shadow):
     veil = 1 - .90 * shadow
     bloom = (.30 * gaussian_filter(E, 3) + .22 * gaussian_filter(E, 11) + .45 * wide) * veil
     L = 1.05 * E + bloom
-    cool = np.array([11, 63, 255]) / 255 if dark else np.array([92, 136, 255]) / 255
+    cool = np.array([11, 63, 255]) / 255 if dark else np.array([74, 116, 240]) / 255
     body = (1 - np.exp(-(2.3 if dark else 1.5) * L))[..., None] * cool
-    core = (1 - np.exp(-(1.15 if dark else 1.25) * L ** (2.3 if dark else 1.9)))[..., None] * np.array([.93, .96, 1.0])
+    core = (1 - np.exp(-(1.15 if dark else 1.25) * L ** (2.3 if dark else 1.9)))[..., None] * (np.array([.90, .94, 1.0]) if dark else np.array([.74, .83, 1.0]) * .86)
     hide = (A * np.clip(E * 4, 0, 1))[..., None] * (.92 if dark else .06)
     return 1 - (1 - bg * (1 - hide)) * (1 - body) * (1 - core)
 
@@ -119,7 +119,7 @@ def screen(r, ph):
     return BX + RS * (x * cr + y * sr), BY - RS * (-x * sr + y * cr)
 
 
-def infall(dark, layers=5, each=9, seed=11):
+def infall(dark, layers=5, each=5, seed=11):
     """Stars torn into streaks. A log spiral is self-similar: turning and shrinking a whole group slides every
     streak in it down its own spiral, so five transforms move the entire swarm. The shadow hides them at the rim."""
     rnd = random.Random(seed); wind, dur = 1.9, 7.5
@@ -142,7 +142,7 @@ def infall(dark, layers=5, each=9, seed=11):
 
 
 # ---------------------------------------------------------------- the name falls in and comes back
-CYCLE, FALL_AT, BACK_AT = 16.0, 9.2, 12.0
+CYCLE, FALL_AT, BACK_AT = 25.0, 17.0, 19.8
 
 
 def glyphs(face, text, size, base, track):
@@ -200,8 +200,8 @@ def journey(path, x, y, fall, back, fill, op=1):
 
 
 def lettering(bold, mono):
-    L = [(g, "#fff", 0) for w, b in (("Alizhan", BY - 39), ("Toleukhan", BY + 8)) for g in glyphs(bold, w, 49, b, -1.5)]
-    L += [(g, "#B4C6FF", 1) for w, b in (("iOS & Full-Stack Engineer", BY + 35), ("Software Engineering @ AITU", BY + 52)) for g in words(mono, w, 12, b, .1)]
+    L = [(g, "#fff", 0) for w, b in (("Alizhan", BY - 31), ("Toleukhan", BY + 8)) for g in glyphs(bold, w, 40.5, b, -1.2)]
+    L += [(g, "#B4C6FF", 1) for w, b in (("iOS & Full-Stack Engineer", BY + 29.5), ("Software Engineering @ AITU", BY + 44.5)) for g in words(mono, w, 11, b, .05)]
     far = max(np.hypot(g[1] - BX, g[2] - BY) for g, _, _ in L); out = []; rnd = random.Random(2)
     for n, (g, col, small) in enumerate(L):
         d = np.hypot(g[1] - BX, g[2] - BY) / far
@@ -233,7 +233,7 @@ if __name__ == "__main__":
         base = base * (1 - cap[..., None]) + hole * cap[..., None]
         out = []
         rnd = random.Random(5)
-        clear = lambda x, y: np.hypot(x - BX, y - BY) > 230
+        clear = lambda x, y: np.hypot(x - BX, y - BY) > 190
         blink = lambda lo, a, b: (f'<animate attributeName="opacity" dur="{rnd.uniform(a, b):.2f}s" begin="-{rnd.uniform(0, 9):.2f}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" '
                                   f'keySplines=".45 0 .55 1;.45 0 .55 1" values="1;{lo};1"/>')
         groups = [[] for _ in range(5)]
@@ -242,20 +242,22 @@ if __name__ == "__main__":
             if clear(x, y): rnd.choice(groups).append(f"M{x:.1f} {y:.1f}h0")
         out.append(f'<g stroke="#fff" stroke-linecap="round" stroke-width="1.6">' + "".join(f'<path d="{"".join(g)}">{blink(.15, 2.8, 6)}</path>' for g in groups if g) + "</g>")
         flare = stack.webp(Image.open(D / "flare2.png").resize((200, 200), Image.LANCZOS), 88)
-        for x, y, r in ((62, 58, 20), (790, 318, 22), (132, 330, 13)):
+        for x, y, r in ((62, 48, 18), (790, 248, 20), (132, 262, 12)):
             out.append(f'<image x="{x - r}" y="{y - r}" width="{2 * r}" height="{2 * r}" href="{flare}">{blink(.4, 4, 8)}</image>')
         # gas: opaque frames, each dissolving in over the one before it, so the flow is continuous and never pulses
         ids = []
         # the lower card sees the thin outer gas, so the exposure opens up on the way down
         lift = 1 + (.35 if dark else .30) * space_ss((np.arange(bg_h := cap.shape[0]) / PX - CARD + 30) / 90)[:, None]
+        # light settles round the hole and rests towards the sides
+        edge = 1 - (.30 if dark else .38) * space_ss((np.abs(np.arange(cap.shape[1]) / PX - BX) - 170) / 220)[None, :]
         x_ = int(X0 * PX); bg, wd = base[:, x_:], wide[:, x_:]
         for k, (e, a) in enumerate(fr):
-            c = shine(bg, e * lift, a, dark, wd * lift, soft_cap[:, x_:])
+            c = shine(bg, e * lift * edge, a, dark, wd * lift * edge, soft_cap[:, x_:])
             low = c[int((CARD + GAP) * PX):]
             c = c[:int(CARD * PX)]
             f_ = Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype(np.uint8))
             yy_, xx_ = np.mgrid[0:low.shape[0], 0:low.shape[1]] / PX
-            calm = .62 * np.exp(-((xx_ - BX) / 170) ** 2 - ((yy_ - 28) / 60) ** 2)[..., None]
+            calm = .62 * np.exp(-((xx_ - BX) / 170) ** 2 - ((yy_ - 22) / 52) ** 2)[..., None]
             low = low * (1 - calm * (np.array([1.28, 1.12, .62]) if dark else np.array([1.30, 1.0, .06])))      # dims towards cobalt, never grey
             t_ = space_ss((np.arange(low.shape[0]) / low.shape[0] - .10) / .90)[:, None, None]
             if dark:            # cobalt haze gathers at the horizon
@@ -272,9 +274,9 @@ if __name__ == "__main__":
         a_, b_ = (FALL_AT + 1.5) / CYCLE, (BACK_AT + .5) / CYCLE
         out.append(f'<circle cx="{BX}" cy="{BY}" r="{RS * 2.72:.1f}" stroke="#DCE6FF" stroke-width="2.2" opacity="0"><animate attributeName="opacity" dur="{CYCLE:g}s" repeatCount="indefinite" keyTimes="0;{a_:.4f};{(a_ + b_) / 2:.4f};{b_:.4f};1" values="0;0;.95;0;0"/></circle>')
         out.append(lettering(bold, mono))
-        out.append(f'<g transform="translate({BX - 86} {BY + 67})"><rect width="172" height="30" rx="6" fill="#0B3FFF"/><path fill="#fff" d="{mono.text("alizhan-t.github.io", 11, 13, 18.8, track=.1)}"/><path d="M149 18.6L156 11.6M150.2 11.6H156V17.4" stroke="#fff" stroke-width="1.5"/></g>')
+        out.append(f'<g transform="translate({BX - 76} {BY + 56})"><rect width="152" height="26" rx="5.5" fill="#0B3FFF"/><path fill="#fff" d="{mono.text("alizhan-t.github.io", 10.2, 10, 16.6)}"/><path d="M134 16.2L140.2 10M135.2 10H140.2V15" stroke="#fff" stroke-width="1.4"/></g>')
         sc = "#000003" if dark else "#020722"
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{CARD}" viewBox="0 0 {W} {CARD}" fill="none" role="img" aria-labelledby="t"><title id="t">Alizhan Toleukhan — iOS &amp; Full-Stack Engineer, Software Engineering @ AITU</title>'
                f'<defs>{"".join(ids)}<clipPath id="c"><rect width="{W}" height="{CARD}" rx="16"/></clipPath><radialGradient id="s"><stop offset=".965" stop-color="{sc}"/><stop offset="1" stop-color="{sc}" stop-opacity="0"/></radialGradient></defs>'
                f'<g clip-path="url(#c)">{"".join(out)}</g><rect x=".5" y=".5" width="{W - 1}" height="{CARD - 1}" rx="15.5" stroke="{"#14235C" if dark else "#3F6BFF"}"/></svg>\n')
-        (ROOT / f"assets/header-v15-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")
+        (ROOT / f"assets/header-v16-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")
