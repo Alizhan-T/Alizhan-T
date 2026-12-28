@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Profile header: a ray-traced black hole in the cobalt cosmos (assets/header-v11-{light,dark}.svg).
+"""Profile header: a ray-traced black hole in the cobalt cosmos (assets/header-v12-{light,dark}.svg).
 
     python3 scripts/header.py SPACE_DIR --bold Inter-ExtraBold.otf --mono JetBrainsMono.woff2
 """
@@ -11,10 +11,12 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 import space, stack
 
 ROOT = Path(__file__).resolve().parent.parent
-W, H, PX = 850, 300, 2.0
-BX, BY, RS = 618, 148, 25.5                 # centre and Schwarzschild radius, svg units
-X0, X1 = 290, 850                           # animated window
-RIN, ROUT, FRAMES, LOOP = 2.05, 13.2, 36, 12.0
+W, H, PX = 850, 380, 1.5
+BX, BY, RS = 425, 190, 55.0                 # centre and Schwarzschild radius, svg units
+X0, X1 = 0, 850                           # animated window
+RIN, ROUT, FRAMES, LOOP = 2.42, 12.5, 48, 8.0
+INCL, ROLL, DIST = np.radians(38), np.radians(-14), 34
+WIND, FALL = 2.1, .66                      # how tightly the inflow spirals; how far gas falls per loop (ln r)
 SS = 2
 
 
@@ -23,7 +25,7 @@ def trace():
     subprocess.run(["gcc", "-O3", "-march=native", "-ffast-math", "-fopenmp", "-shared", "-fPIC", str(ROOT / "scripts/blackhole.c"), "-o", str(so), "-lm"], check=True)
     L = ctypes.CDLL(str(so)); k = PX * SS; w, h = int(W * k), int(H * k)
     o = np.zeros((h, w, 14), np.float32); d = ctypes.c_double
-    L.trace(space.fp(o), w, h, d(BX * k), d(BY * k), d(RS * k), d(34), d(np.radians(85.2)), d(np.radians(7)), d(RIN), d(ROUT))
+    L.trace(space.fp(o), w, h, d(BX * k), d(BY * k), d(RS * k), d(DIST), d(INCL), d(ROLL), d(RIN), d(ROUT))
     return o
 
 
@@ -33,7 +35,7 @@ def streaks(seed):
     q, f = np.meshgrid(np.linspace(0, 1, nr), np.arange(nf) / nf * 2 * np.pi, indexing="ij")
     P = lambda kr, kf, z: np.stack([np.cos(f) * kf + z, np.sin(f) * kf, q * kr + seed], -1)
     a = space.fbm(P(11, 1.1, 0), 5).reshape(nr, nf); b = space.fbm(P(40, 2.2, 7), 5).reshape(nr, nf); c = space.fbm(P(7, .8, 3), 3).reshape(nr, nf)
-    return np.clip(.74 + 1.05 * a + .62 * b + .85 * c, .05, 2.0).astype(np.float32)
+    return np.clip(.70 + 1.15 * a + 1.15 * b + .7 * c, .05, 2.0).astype(np.float32)
 
 
 def space_ss(x):
@@ -47,13 +49,17 @@ def disc(o, tex, t):
         r, ph, g = o[..., 3 * c], o[..., 3 * c + 1], o[..., 3 * c + 2]; m = r > 0
         if not m.any(): continue
         R, F, G = r[m], ph[m], g[m]; q = (R - RIN) / (ROUT - RIN)
-        om = 9.0 * (RIN / R) ** 1.5             # Keplerian: inner gas laps the outer gas
+        om = 5.2 * (RIN / R) ** 1.5             # Keplerian: inner gas laps the outer gas
+        lr = np.log(R / RIN)
+        arm = .5 + .5 * np.cos(3 * (F + WIND * lr) + .9 * np.sin(2.3 * lr))
         v = 0
         for k in (0, 1):                        # two advected phases cross-fade, so the loop has no seam
             tt = (t + k / 2) % 1; w = np.sin(np.pi * tt) ** 2
-            v = v + w * map_coordinates(tex[k], [q * 319, ((F - om * (tt - .5)) % (2 * np.pi)) / (2 * np.pi) * 1440], order=1, mode="grid-wrap")
-        prof = space_ss(q / .05) * space_ss((1 - q) / .75) * (RIN / R) ** 1.25
-        e = v ** 1.75 * prof * np.clip(G, .3, 1.7) ** 1.0
+            src = lr + FALL * (tt - .5) * (1 + 1.4 * np.exp(-lr * 1.6))      # where this gas was: further out
+            v = v + w * map_coordinates(tex[k], [np.clip(src / np.log(ROUT / RIN), 0, 1) * 319, ((F - om * (tt - .5) + WIND * src) % (2 * np.pi)) / (2 * np.pi) * 1440], order=1, mode="grid-wrap")
+        v = v * (.58 + .62 * arm)
+        prof = space_ss(q / .035) * space_ss((1 - q) / .8) * (RIN / R) ** 1.75
+        e = v ** 2.1 * prof * np.clip(G, .3, 1.7) ** 1.0
         a = space_ss(q / .04) * (1 - np.exp(-(1.2 + 1.5 * v) * space_ss((1 - q) / .7)))
         E[m] += Tr[m] * e; Tr[m] *= 1 - a
     return E, 1 - Tr
@@ -82,7 +88,7 @@ def shine(bg, E, A, dark, wide, shadow):
     """Light adds up: gas hides what is behind it, then its glow is screened over the picture.
     Cool gas is the avatar's cobalt, hot gas burns to white; the shadow swallows stray bloom."""
     veil = 1 - .90 * shadow
-    bloom = (.42 * gaussian_filter(E, 4) + .34 * gaussian_filter(E, 14) + .9 * wide) * veil
+    bloom = (.30 * gaussian_filter(E, 3) + .22 * gaussian_filter(E, 11) + .45 * wide) * veil
     L = 1.05 * E + bloom
     cool = np.array([11, 63, 255]) / 255 if dark else np.array([150, 182, 255]) / 255
     body = (1 - np.exp(-(2.3 if dark else 1.5) * L))[..., None] * cool
@@ -95,11 +101,40 @@ def lensed(sky, o):
     """Sky seen through curved space."""
     s = np.asarray(sky, np.float32) / 255; h, w = s.shape[:2]
     d = o[..., 9:12]; f = np.maximum(d[..., 2], .12)
-    x = BX + d[..., 0] / f * 34 * RS; y = BY - d[..., 1] / f * 34 * RS
+    x = BX + d[..., 0] / f * DIST * RS; y = BY - d[..., 1] / f * DIST * RS
     tri = lambda v, n: (n - 1) - np.abs((v % (2 * (n - 1))) - (n - 1))
     X, Y = tri((x + 30) / (W + 60) * w, w), tri((y + 4) / (H + 8) * h, h)
     img = np.stack([map_coordinates(s[..., m], [Y, X], order=1) for m in range(3)], -1)
     return img
+
+
+def screen(r, ph):
+    """Disc-plane point -> picture, with a first-order bend for light passing the hole."""
+    r = r + .55 * np.exp(-(r - 2.6) / 3)
+    X, Y = r * np.cos(ph), r * np.sin(ph)
+    k = DIST / (DIST + Y * np.sin(INCL)); x, y = X * k, Y * np.cos(INCL) * k
+    cr, sr = np.cos(ROLL), np.sin(ROLL)
+    return BX + RS * (x * cr + y * sr), BY - RS * (-x * sr + y * cr)
+
+
+def infall(dark):
+    """Stars torn into streaks: each runs down its own spiral, faster and longer the closer it gets."""
+    rnd, g = random.Random(11), []
+    for k in range(58):
+        r0, p0 = rnd.uniform(6.5, 13), rnd.uniform(0, 2 * np.pi); wind = rnd.uniform(1.8, 2.5)
+        rr = np.geomspace(r0, 2.52, 90); x, y = screen(rr, p0 + wind * np.log(r0 / rr))
+        L = float(np.hypot(np.diff(x), np.diff(y)).sum()); qx, qy = x[::2], y[::2]
+        d = f"M{qx[0]:.1f} {qy[0]:.1f}" + "".join(f"Q{qx[i]:.1f} {qy[i]:.1f} {(qx[i] + qx[i + 1]) / 2:.1f} {(qy[i] + qy[i + 1]) / 2:.1f}" for i in range(1, len(qx) - 1))
+        n = rnd.uniform(9, 22); m = rnd.uniform(60, 130); dur = rnd.uniform(3.4, 7.5); off = rnd.uniform(0, dur)
+        w = rnd.uniform(.7, 1.7); col = rnd.choice(("#FFFFFF", "#DCE6FF", "#9DB7FF" if dark else "#FFFFFF")); a = rnd.uniform(.55, 1)
+        T = f'dur="{dur:.2f}s" begin="-{off:.2f}s" repeatCount="indefinite"'
+        ease = 'calcMode="spline" keyTimes="0;1" keySplines=".62 .02 .86 .5"'
+        # dash = the streak; it stretches while its head accelerates towards the horizon
+        g.append(f'<path d="{d}" stroke="{col}" stroke-width="{w:.2f}" stroke-dasharray="{n:.0f} 2000" opacity="0">'
+                 f'<animate attributeName="stroke-dashoffset" {T} {ease} values="{n:.0f};{-L:.0f}"/>'
+                 f'<animate attributeName="stroke-dasharray" {T} {ease} values="{n * .3:.0f} 2000;{m:.0f} 2000"/>'
+                 f'<animate attributeName="opacity" {T} keyTimes="0;.18;.86;1" values="0;{a:.2f};{a:.2f};0"/></path>')
+    return f'<g stroke-linecap="round">{"".join(g)}</g>'
 
 
 if __name__ == "__main__":
@@ -109,8 +144,8 @@ if __name__ == "__main__":
     o = trace(); cap = down(o[..., 12]); tex = (streaks(3.1), streaks(8.7))
     win = o[:, int(X0 * PX * SS):int(X1 * PX * SS)]
     fr = [tuple(down(a) for a in disc(win, tex, k / FRAMES)) for k in range(FRAMES)]
-    top = np.percentile(fr[0][0][fr[0][1] > .3], 97)
-    fr = [(np.clip(e / top, 0, 2.2), a) for e, a in fr]
+    top = np.percentile(fr[0][0][fr[0][1] > .3], 99.2)
+    fr = [(np.clip(e / top, 0, 1.6), a) for e, a in fr]
     mean = np.zeros((int(H * PX), int(W * PX))); mean[:, int(X0 * PX):] = np.mean([e for e, _ in fr], 0)
     amean = np.zeros_like(mean); amean[:, int(X0 * PX):] = np.mean([a for _, a in fr], 0)
     wide = .55 * gaussian_filter(mean, 46) + .45 * gaussian_filter(mean, 110)
@@ -118,15 +153,13 @@ if __name__ == "__main__":
     for th in ("light", "dark"):
         T = stack.THEMES[th]; dark = th == "dark"
         lens = lensed(starfield(dark), o); void = np.array([1, 3, 11] if dark else [7, 40, 190]) / 255
-        graze = space_ss((2.7 - o[..., 13]) / .8)[..., None]
+        graze = space_ss((3.3 - o[..., 13]) / 1.0)[..., None]
         base = down(lens * (1 - graze) + void * graze)
         hole = np.array([0, 0, .008]) if dark else np.array([.006, .02, .11])
         base = base * (1 - cap[..., None]) + hole * cap[..., None]
-        still = shine(base, mean, amean, dark, wide, soft_cap)
-        img = Image.fromarray((np.clip(still, 0, 1) * 255 + .5).astype(np.uint8))
-        out = [f'<image width="{W}" height="{H}" href="{stack.webp(img, 88)}"/>']
+        out = []
         rnd = random.Random(5); tw = []
-        clear = lambda x, y: abs(y - BY) > 48 and np.hypot(x - BX, y - BY) > 120
+        clear = lambda x, y: np.hypot(x - BX, y - BY) > 230
         blink = lambda lo, a, b: (f'<animate attributeName="opacity" dur="{rnd.uniform(a, b):.2f}s" begin="-{rnd.uniform(0, 9):.2f}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" '
                                   f'keySplines=".45 0 .55 1;.45 0 .55 1" values="1;{lo};1"/>')
         while len(tw) < 34:
@@ -134,17 +167,15 @@ if __name__ == "__main__":
             if clear(x, y): tw.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rnd.uniform(.5, 1):.2f}">{blink(.1, 2.6, 6)}</circle>')
         out.append(f'<g fill="#fff">{"".join(tw)}</g>')
         flare = stack.webp(Image.open(D / "flare2.png").resize((200, 200), Image.LANCZOS), 88)
-        for x, y, r in ((404, 44, 17), (806, 52, 22), (446, 262, 14)):
+        for x, y, r in ((62, 58, 20), (790, 318, 22), (132, 330, 13)):
             out.append(f'<image x="{x - r}" y="{y - r}" width="{2 * r}" height="{2 * r}" href="{flare}">{blink(.4, 4, 8)}</image>')
         # gas: opaque frames, each dissolving in over the one before it, so the flow is continuous and never pulses
         ids = []
         x_ = int(X0 * PX); bg, wd = base[:, x_:], wide[:, x_:]
-        # feather the window's left edge into the still picture
-        fea = space_ss(np.arange(bg.shape[1]) / (50 * PX))[None, :, None]
         for k, (e, a) in enumerate(fr):
-            c = shine(bg, e, a, dark, wd, soft_cap[:, x_:]) * fea + still[:, x_:] * (1 - fea)
+            c = shine(bg, e, a, dark, wd, soft_cap[:, x_:])
             f_ = Image.fromarray((np.clip(c, 0, 1) * 255 + .5).astype(np.uint8))
-            ids.append(f'<image id="f{k}" x="{X0}" width="{X1 - X0}" height="{H}" href="{stack.webp(f_, 78)}"/>')
+            ids.append(f'<image id="f{k}" x="{X0}" width="{X1 - X0}" height="{H}" href="{stack.webp(f_, 72)}"/>')
         n = FRAMES; gas = [f'<use href="#f0"/>']
         for k in range(1, n + 1):
             a, b, c = (k - 1) / n, k / n, (k + 1) / n
@@ -153,16 +184,15 @@ if __name__ == "__main__":
             if k == n: keys, vals = [0, a, 1], [0, 0, 1]
             if a == 0: keys, vals = keys[1:], vals[1:]
             gas.append(f'<use href="#f{k % n}" opacity="0"><animate attributeName="opacity" dur="{LOOP:g}s" repeatCount="indefinite" keyTimes="{";".join(f"{x:.5f}" for x in keys)}" values="{";".join(map(str, vals))}"/></use>')
-        out.insert(1, f'<g>{"".join(gas)}</g>')
-        # type: one left edge, one baseline grid
-        out.append(f'<rect width="430" height="{H}" fill="url(#s)"/>')
-        out.append(f'<g fill="#fff"><path d="{bold.text("Alizhan", 58, 41, 101, track=-1.9)}"/><path d="{bold.text("Toleukhan", 58, 41, 157, track=-1.9)}"/></g>')
-        soft = "#A9BEFF" if dark else "#DCE5FF"
-        out.append(f'<g fill="{soft}"><path d="{mono.text("iOS & Full-Stack Engineer", 13, 44, 190, track=.2)}"/><path d="{mono.text("Software Engineering @ AITU", 13, 44, 209, track=.2)}"/></g>')
-        fill, txt = ("#0B3FFF", "#fff") if dark else ("#fff", "#0B3FFF")
-        out.append(f'<g transform="translate(44 229)"><rect width="184" height="32" rx="6" fill="{fill}"/><path fill="{txt}" d="{mono.text("alizhan-t.github.io", 11.6, 14, 20, track=.2)}"/><path d="M160 19.7L167.4 12.3M161.4 12.3H167.4V18.3" stroke="{txt}" stroke-width="1.6"/></g>')
-        sc = "#01030B" if dark else "#0733E6"
+        out.insert(0, f'<g>{"".join(gas)}</g>')
+        out.append(infall(dark))
+        # type sits in the shadow itself, the one perfectly black and still place in the picture
+        out.append(f'<circle cx="{BX}" cy="{BY}" r="{RS * 2.6 * 1.028:.1f}" fill="url(#s)"/>')
+        out.append(f'<g fill="#fff"><path d="{bold.text("Alizhan", 49, BX, BY - 39, "middle", -1.5)}"/><path d="{bold.text("Toleukhan", 49, BX, BY + 8, "middle", -1.5)}"/></g>')
+        out.append(f'<g fill="#B4C6FF"><path d="{mono.text("iOS & Full-Stack Engineer", 12, BX, BY + 35, "middle", .1)}"/><path d="{mono.text("Software Engineering @ AITU", 12, BX, BY + 52, "middle", .1)}"/></g>')
+        out.append(f'<g transform="translate({BX - 86} {BY + 67})"><rect width="172" height="30" rx="6" fill="#0B3FFF"/><path fill="#fff" d="{mono.text("alizhan-t.github.io", 11, 13, 18.8, track=.1)}"/><path d="M149 18.6L156 11.6M150.2 11.6H156V17.4" stroke="#fff" stroke-width="1.5"/></g>')
+        sc = "#000003" if dark else "#020722"
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" fill="none" role="img" aria-labelledby="t"><title id="t">Alizhan Toleukhan — iOS &amp; Full-Stack Engineer, Software Engineering @ AITU</title>'
-               f'<defs>{"".join(ids)}<clipPath id="c"><rect width="{W}" height="{H}" rx="16"/></clipPath><linearGradient id="s"><stop stop-color="{sc}" stop-opacity=".85"/><stop offset=".55" stop-color="{sc}" stop-opacity=".6"/><stop offset="1" stop-color="{sc}" stop-opacity="0"/></linearGradient></defs>'
+               f'<defs>{"".join(ids)}<clipPath id="c"><rect width="{W}" height="{H}" rx="16"/></clipPath><radialGradient id="s"><stop offset=".965" stop-color="{sc}"/><stop offset="1" stop-color="{sc}" stop-opacity="0"/></radialGradient></defs>'
                f'<g clip-path="url(#c)">{"".join(out)}</g><rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="15.5" stroke="{T["border"]}"/></svg>\n')
-        (ROOT / f"assets/header-v11-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")
+        (ROOT / f"assets/header-v12-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")
