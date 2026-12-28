@@ -32,7 +32,7 @@ THEMES = {
     "light": dict(accent="#0B3FFF", ink="#0A1230", cross="#7F93CF", border="#9DB7FF", shadow="#0A1F6B", sh=.40, glow=.30, dot=.34, refl=.42,
                   floor=("#EEF3FF", "#DCE6FF"), mirror=.35, haze="#FFFFFF", star="#FFFFFF", glint=.95, night="#3D5FD0", dusk=.62, rim="#FFFFFF"),
     "dark": dict(accent="#0B3FFF", ink="#FFFFFF", cross="#5B74C9", border="#14235C", shadow="#000000", sh=.85, glow=.30, dot=.36, refl=.40,
-                 floor=("#040818", "#02040B"), mirror=.42, haze="#3D68FF", star="#FFFFFF", glint=.95, night="#02030A", dusk=.94, rim="#9DB7FF"),
+                 floor=("#040818", "#02040B"), mirror=.75, haze="#3D68FF", star="#FFFFFF", glint=.95, night="#02030A", dusk=.94, rim="#9DB7FF"),
 }
 
 # ---------------------------------------------------------------- timeline
@@ -270,9 +270,9 @@ def space(theme, folder):
 
     # mirror floor: blurred, flipped sky moving in step with the real one
     a, b = T["floor"]
-    d.append(grad("f0", [(0, a, 1), (1, b, 1)]) + grad("f1", [(0, a, .02), (.30, a, .34), (.60, b, .80), (1, b, .96)]))
-    fl.append(f'<g clip-path="url(#cf)"><rect y="{HORIZON}" width="{W}" height="{H - HORIZON}" fill="url(#f0)"/><g opacity="{T["mirror"]}"><g><use href="#skym" transform="translate(0 {2 * HORIZON}) scale(1 -1)"/></g></g>'
-              f'<rect y="{HORIZON}" width="{W}" height="{H - HORIZON}" fill="url(#f1)"/></g>')
+    d.append(grad("floor", [(0, a, 1), (1, b, 1)]) + grad("depth", [(0, a, .02), (.30, a, .34), (.60, b, .80), (1, b, .96)]))
+    fl.append(f'<g clip-path="url(#cf)"><rect y="{HORIZON}" width="{W}" height="{H - HORIZON}" fill="url(#floor)"/><g opacity="{T["mirror"]}"><g><use href="#skym" transform="translate(0 {2 * HORIZON}) scale(1 -1)"/></g></g>'
+              f'<rect y="{HORIZON}" width="{W}" height="{H - HORIZON}" fill="url(#depth)"/></g>')
     d.append(grad("hl", [(0, T["haze"], 0), (.5, T["haze"], .8), (1, T["haze"], 0)], ""))
     fl.append(f'<rect y="{HORIZON - .7}" width="{W}" height="1.4" fill="url(#hl)"/>')
     d.append(grad("veil", [(0, a, 0), (.32, mix(a, b, .5), .55), (.62, b, .96), (1, b, 1)]))
