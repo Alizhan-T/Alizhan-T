@@ -250,6 +250,20 @@ def sway(kind, a, b, dur, begin=0):
             f'keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1" values="{a};{b};{a}"/>')
 
 
+def dissolve(n, loop, ref="f"):
+    """Opaque frames, each fading in over the one before: continuous flow without pulsing."""
+    # the first frame only shows until the second has covered it: never more than two full layers per repaint
+    gas = [f'<use href="#{ref}0"><animate attributeName="visibility" calcMode="discrete" dur="{loop:g}s" repeatCount="indefinite" keyTimes="0;{1.2 / n:.5f}" values="visible;hidden"/></use>']
+    for k in range(1, n + 1):
+        a, b, c = (k - 1) / n, k / n, (k + 1) / n
+        keys, vals = [0, a, b, c, c, 1], [0, 0, 1, 1, 0, 0]
+        if k == n - 1: keys, vals = [0, a, b, 1], [0, 0, 1, 1]
+        if k == n: keys, vals = [0, a, 1], [0, 0, 1]
+        if a == 0: keys, vals = keys[1:], vals[1:]
+        gas.append(f'<use href="#{ref}{k % n}" opacity="0"><animate attributeName="opacity" dur="{loop:g}s" repeatCount="indefinite" keyTimes="{";".join(f"{x:.5f}" for x in keys)}" values="{";".join(map(str, vals))}"/></use>')
+    return f'<g>{"".join(gas)}</g>'
+
+
 def space(theme, folder):
     """Animated cosmos behind the stage: returns (defs, sky, floor)."""
     T, rnd, img = THEMES[theme], random.Random(8), lambda n: Image.open(Path(folder) / f"{n}-{theme}.png")
