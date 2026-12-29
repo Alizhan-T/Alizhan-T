@@ -10,9 +10,9 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/stack-v21-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/stack-v21-light.svg" />
-    <img src="./assets/stack-v21-light.svg" width="100%" alt="Tech Stack: Swift, TypeScript, Python, Node.js, Flutter, Docker, Bybit" />
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/stack-v22-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/stack-v22-light.svg" />
+    <img src="./assets/stack-v22-light.svg" width="100%" alt="Tech Stack: Swift, TypeScript, Python, Node.js, Flutter, Docker, Bybit" />
   </picture>
 </p>
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the Tech Stack carousel (assets/stack-v21-{light,dark}.svg).
+"""Compose the Tech Stack carousel (assets/stack-v22-{light,dark}.svg).
 
 Path-traced sprites from objects3d.py are placed and moved by SVG/SMIL, so motion
 runs on the browser's own frame clock while every object keeps real 3D lighting.
@@ -122,7 +122,7 @@ def switch(fn):
 
 # ---------------------------------------------------------------- stage
 CX, FLOOR = W / 2, 346.0
-UNIT = 121.0                      # svg units per blender unit at full size
+UNIT = 106.0                      # svg units per blender unit at full size
 FRAME = 3.1                       # blender units across one sprite
 YAWS = [-30 + 2.5 * k for k in range(25)]
 REST = 20.0                       # the object on stage rests slightly turned, to catch the light
@@ -146,7 +146,7 @@ def scale(u):
     return 1 / (1 + .46 * abs(u) ** 1.3 * (1 if abs(u) < 1 else abs(u) ** -.25))
 
 
-MARGIN = 68.0
+MARGIN = 88.0
 
 
 def track(sprites, i):
@@ -470,6 +470,6 @@ if __name__ == "__main__":
     sprites = load(a.sprites, a.quality)
     inter, mono = Face(a.inter), Face(a.mono)
     for theme in THEMES:
-        out = ROOT / f"assets/stack-v21-{theme}.svg"
+        out = ROOT / f"assets/stack-v22-{theme}.svg"
         out.write_text(render(theme, sprites, a.space, inter, mono))
         print(out.name, out.stat().st_size // 1024, "KB")
