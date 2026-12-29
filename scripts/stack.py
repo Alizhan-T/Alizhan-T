@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the Tech Stack carousel (assets/stack-v20-{light,dark}.svg).
+"""Compose the Tech Stack carousel (assets/stack-v13-{light,dark}.svg).
 
 Path-traced sprites from objects3d.py are placed and moved by SVG/SMIL, so motion
 runs on the browser's own frame clock while every object keeps real 3D lighting.
@@ -18,21 +18,21 @@ from fontTools.pens.transformPen import TransformPen
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
-W, H = 1275, 390
+W, H = 1275, 486
 
 # name, sub, accent
 CARDS = [
-    ("Swift", "SwiftUI · iOS", "#F05138"), ("TypeScript", "React · Web", "#3178C6"),
-    ("Python", "FastAPI · CV", "#E0A32E"), ("Node.js", "API · Mongo", "#4C9A5B"),
-    ("Flutter", "Mobile", "#42A5F5"), ("Docker", "DevOps", "#2496ED"), ("Bybit", "P2P · Crypto", "#F7A600"),
+    ("Swift", "SWIFTUI · IOS", "#F05138"), ("TypeScript", "REACT · WEB", "#3178C6"),
+    ("Python", "FASTAPI · CV", "#E0A32E"), ("Node.js", "API · MONGO", "#4C9A5B"),
+    ("Flutter", "MOBILE", "#42A5F5"), ("Docker", "DEVOPS", "#2496ED"), ("Bybit", "P2P · CRYPTO", "#F7A600"),
 ]
 N = len(CARDS)
 
 THEMES = {
-    "light": dict(accent="#C4D5FF", ink="#FFFFFF", border="#3F6BFF", shadow="#020B3A", sh=.60, glow=.42, dot=.34, refl=.40,
-                  floor=("#1A45D6", "#0A2AA6"), mirror=.55, haze="#C4D5FF"),
-    "dark": dict(accent="#3D6BFF", ink="#FFFFFF", cross="#5B74C9", border="#14235C", shadow="#000000", sh=.85, glow=.30, dot=.36, refl=.40,
-                 floor=("#040818", "#02040B"), mirror=.75, haze="#3D68FF", star="#FFFFFF", glint=.95, night="#02030A", dusk=.94, rim="#9DB7FF"),
+    "light": dict(ink="#1B1B33", cross="#8C8FB5", border="#CFCFE4", shadow="#3A3A66", sh=.40, glow=.30, dot=.34, refl=.42,
+                  floor=("#F6F1F3", "#E4E3F2"), mirror=.80, haze="#FFFFFF", star="#FFFFFF", glint=.95, night="#6A6FA8", dusk=.62, rim="#FFFFFF"),
+    "dark": dict(ink="#F5F5F4", cross="#64748B", border="#1E293B", shadow="#000000", sh=.85, glow=.30, dot=.36, refl=.40,
+                 floor=("#070A14", "#04050A"), mirror=.85, haze="#7FA8FF", star="#FFFFFF", glint=.95, night="#02030A", dusk=.94, rim="#FFD9B8"),
 }
 
 # ---------------------------------------------------------------- timeline
@@ -121,8 +121,8 @@ def switch(fn):
 
 
 # ---------------------------------------------------------------- stage
-CX, FLOOR = W / 2, 287.0
-UNIT = 104.0                      # svg units per blender unit at full size
+CX, FLOOR = W / 2, 346.0
+UNIT = 121.0                      # svg units per blender unit at full size
 FRAME = 3.1                       # blender units across one sprite
 YAWS = [-30 + 2.5 * k for k in range(25)]
 REST = 20.0                       # the object on stage rests slightly turned, to catch the light
@@ -140,35 +140,17 @@ def pchip(xs, ys):
     return f
 
 
+_x = pchip([-4, -3, -2, -1, 0, 1, 2, 3, 4], [-655, -556, -438, -266, 0, 266, 438, 556, 655])
 
 
 def scale(u):
     return 1 / (1 + .46 * abs(u) ** 1.3 * (1 if abs(u) < 1 else abs(u) ** -.25))
 
 
-MARGIN = 90.0
-
-
-def track(sprites, i):
-    """x(u) for object i, measured on real outlines: centred on stage, outermost edges exactly on the margin,
-    and halfway between its two neighbours in the slots in between."""
-    v = lambda n, u: sprites[(i + n) % N][frame(u)]
-    mid = lambda q: q.x + q.w / 2
-    k1, k2 = scale(1), scale(2)
-    left = lambda q: MARGIN - k2 * q.x                       # origin that puts an object's outline on the margin
-    right = lambda q: W - MARGIN - k2 * (q.x + q.w)
-    a = left(v(-1, -2)) + k2 * (v(-1, -2).x + v(-1, -2).w)   # inner edge of the left neighbour
-    b = CX - v(1, 0).w / 2                                   # left edge of the object on stage
-    c, d = CX + v(-1, 0).w / 2, right(v(1, 2)) + k2 * v(1, 2).x
-    xl, xr = left(v(0, -2)), right(v(0, 2))
-    return pchip([-4, -3, -2, -1, 0, 1, 2, 3, 4], [xl - 270, xl - 175, xl, (a + b) / 2 - k1 * mid(v(0, -1)), CX - mid(v(0, 0)),
-                                                  (c + d) / 2 - k1 * mid(v(0, 1)), xr, xr + 175, xr + 270])
-
-
-def place(u, x=None):
+def place(u):
     """x, floor line, scale and opacity for an object u steps from centre."""
     k = scale(u)
-    return (x(u) if x else 0), FLOOR - 25 * (1 - k), k, max(0.0, min(1.0, (2.85 - abs(u)) / .7))
+    return CX + _x(u), FLOOR - 30 * (1 - k), k, max(0.0, min(1.0, (3.5 - abs(u)) / .38))
 
 
 def yaw(u):
@@ -235,7 +217,7 @@ def load(folder, quality):
 
 
 # ---------------------------------------------------------------- scene
-HORIZON = 250
+HORIZON = 304
 LOOP = 'repeatCount="indefinite"'
 
 
@@ -250,47 +232,74 @@ def sway(kind, a, b, dur, begin=0):
             f'keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1" values="{a};{b};{a}"/>')
 
 
-def dissolve(n, loop, ref="f"):
-    """Opaque frames, each fading in over the one before: continuous flow without pulsing."""
-    # the first frame only shows until the second has covered it: never more than two full layers per repaint
-    gas = [f'<use href="#{ref}0"><animate attributeName="visibility" calcMode="discrete" dur="{loop:g}s" repeatCount="indefinite" keyTimes="0;{1.2 / n:.5f}" values="visible;hidden"/></use>']
-    for k in range(1, n + 1):
-        a, b, c = (k - 1) / n, k / n, (k + 1) / n
-        keys, vals = [0, a, b, c, c, 1], [0, 0, 1, 1, 0, 0]
-        if k == n - 1: keys, vals = [0, a, b, 1], [0, 0, 1, 1]
-        if k == n: keys, vals = [0, a, 1], [0, 0, 1]
-        if a == 0: keys, vals = keys[1:], vals[1:]
-        gas.append(f'<use href="#{ref}{k % n}" opacity="0"><animate attributeName="opacity" dur="{loop:g}s" repeatCount="indefinite" keyTimes="{";".join(f"{x:.5f}" for x in keys)}" values="{";".join(map(str, vals))}"/></use>')
-    return f'<g>{"".join(gas)}</g>'
-
-
 def space(theme, folder):
     """Animated cosmos behind the stage: returns (defs, sky, floor)."""
-    import header                           # same hole, same gas, same clock as the header above
-    T, rnd, d, o, fl = THEMES[theme], random.Random(8), [], [], []
+    T, rnd, img = THEMES[theme], random.Random(8), lambda n: Image.open(Path(folder) / f"{n}-{theme}.png")
+    d, o, fl = [], [], []
+    sky = img("sky").convert("RGB")
+    small = sky.resize((344, 78), Image.LANCZOS).filter(ImageFilter.GaussianBlur(2.2))
+    d.append(f'<image id="sky" x="-50" y="-4" width="1375" height="312" preserveAspectRatio="none" href="{webp(sky, 82)}"/>')
+    d.append(f'<image id="mist" x="-50" y="-4" width="1375" height="312" preserveAspectRatio="none" href="{webp(img("mist"), 72)}"/>')
+    d.append(f'<image id="skym" x="-50" y="-4" width="1375" height="312" preserveAspectRatio="none" href="{webp(small, 80)}"/>')
     grad = lambda i, st, v=' x2="0" y2="1"': f'<linearGradient id="{i}"{v}>' + "".join(f'<stop offset="{a}" stop-color="{c}" stop-opacity="{q}"/>' for a, c, q in st) + "</linearGradient>"
     d.append(f'<clipPath id="cs"><rect width="{W}" height="{HORIZON}"/></clipPath><clipPath id="cf"><rect y="{HORIZON}" width="{W}" height="{H - HORIZON}"/></clipPath>')
-    fr = [Image.open(Path(folder) / f"low-{theme}-{k:02d}.png").convert("RGB") for k in range(header.FRAMES)]
-    for k, f_ in enumerate(fr):
-        d.append(f'<image id="f{k}" width="{W}" height="{header.LOW * 1.5:g}" preserveAspectRatio="none" href="{webp(f_, 68)}"/>')
-    small = fr[0].resize((320, 78), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3))
-    d.append(f'<image id="skym" width="{W}" height="{header.LOW * 1.5:g}" preserveAspectRatio="none" href="{webp(small, 80)}"/>')
-    o.append(f'<g clip-path="url(#cs)">{dissolve(header.FRAMES, header.LOOP)}')
+    drift = sway("translate", "-24 0", "24 0", 48, 12)
+
+    # sky, then stars that breathe on their own
+    o.append(f'<g clip-path="url(#cs)"><g>{drift}<use href="#sky"/><g fill="{T["star"]}">')
     twinkle = lambda lo, a, b: (f'<animate attributeName="opacity" dur="{rnd.uniform(a, b):.2f}s" begin="-{rnd.uniform(0, 9):.2f}s" {LOOP} calcMode="spline" '
                                 f'keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1" values="1;{lo};1"/>')
-    d.append(f'<image id="fl" x="-1" y="-1" width="2" height="2" href="{webp(Image.open(Path(folder) / "flare2.png").resize((240, 240), Image.LANCZOS), 88)}"/>')
-    for x, y, r_ in ((94, 70, 26), (1176, 56, 30), (300, 36, 16)):
-        o.append(f'<g transform="translate({x} {y}) scale({r_})"><use href="#fl">{twinkle(.4, 4, 8)}</use></g>')
-    o.append('<g stroke="#fff" stroke-linecap="round" stroke-width="2.1">' + "".join('<path d="' + "".join(f"M{rnd.uniform(0, W):.1f} {rnd.uniform(6, 150):.1f}h0" for _ in range(8)) + f'">{twinkle(.15, 2.8, 6)}</path>' for _ in range(5)) + "</g>")
-    # stars are pulled up and out of this card, towards the hole in the one above
-    top = header.CARD + header.GAP
-    o.append(f'<g transform="scale(1.5) translate(0 {-top})">{header.infall(theme == "dark", 5, 5, 11)}</g></g>')
+    tints = ("#FFFFFF", "#CFE0FF", "#FFE3BE")
+    for k in range(30):
+        o.append(f'<circle cx="{rnd.uniform(0, W):.1f}" cy="{rnd.uniform(6, 285):.1f}" r="{rnd.uniform(.6, 1.1):.2f}" fill="{tints[k % 3]}">{twinkle(.1, 2.4, 6)}</circle>')
+    o.append("</g></g>")
+    for k in range(3):
+        d.append(f'<image id="fl{k}" x="-1" y="-1" width="2" height="2" href="{webp(Image.open(Path(folder) / f"flare{k}.png").resize((240, 240), Image.LANCZOS), 88)}"/>')
+    # a spiral galaxy, tilted and very slowly turning
+    d.append(f'<image id="gx" x="-1" y="-1" width="2" height="2" href="{webp(img("galaxy"), 86)}"/>')
+    o.append(f'<g>{sway("translate", "168 128", "190 122", 52, 9)}<g transform="rotate(-24) scale(104 50)"><g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="150s" {LOOP}/><use href="#gx"/></g></g></g>')
+    # nearer stars drift further than the sky behind them
+    for amp, dur, off, group in ((34, 44, 12, ((84, 64, 24, 0), (268, 196, 20, 1), (470, 60, 30, 0), (640, 34, 22, 2), (850, 150, 26, 1), (1196, 70, 34, 0))),
+                                 (50, 40, 12, ((330, 150, 40, 1), (742, 62, 52, 0), (1130, 190, 40, 2), (30, 214, 34, 2)))):
+        o.append(f'<g>{sway("translate", f"{-amp} 0", f"{amp} 0", dur, off)}')
+        for x, y, r_, c in group:
+            o.append(f'<g transform="translate({x} {y}) scale({r_ * 1.15:.1f})"><use href="#fl{c}">{twinkle(.45, 3.5, 8)}</use></g>')
+        for _ in range(16):
+            o.append(f'<circle cx="{rnd.uniform(-20, W + 20):.1f}" cy="{rnd.uniform(6, 280):.1f}" r="{rnd.uniform(.8, 1.35):.2f}" fill="{tints[rnd.randrange(3)]}">{twinkle(.25, 3, 7)}</circle>')
+        o.append("</g>")
+
+    # nearer veil of gas moves the other way for depth
+    o.append(f'<g>{sway("translate", "42 0", "-42 0", 30)}<use href="#mist"/></g>')
+    d.append(grad("tr", [(0, T["star"], 0), (1, T["star"], .95)], ""))
+    for x, y, dur, off in ((230, 24, 9, 4), (820, 14, 13, 6), (560, 40, 17, 11), (1090, 20, 11, 9), (60, 90, 21, 15)):
+        o.append(f'<g transform="translate({x} {y}) rotate(21)"><g opacity="0"><animate attributeName="opacity" dur="{dur}s" begin="-{off}s" {LOOP} keyTimes="0;.012;.045;.07;1" values="0;1;1;0;0"/>'
+                 f'<animateTransform attributeName="transform" type="translate" dur="{dur}s" begin="-{off}s" {LOOP} calcMode="spline" keyTimes="0;.07;1" keySplines=".3 0 .5 1;0 0 1 1" values="-140 0;330 0;330 0"/>'
+                 f'<path d="M-150 0L0 -1.5A1.5 1.5 0 0 1 0 1.5Z" fill="url(#tr)"/></g></g>')
+    # ringed gas giant: a seamless cloud texture scrolls under fixed lighting
+    R = 50
+    tile = R * 7.2
+    d.append(f'<image id="gas" y="{-R}" width="{tile + .6:.1f}" height="{2 * R}" preserveAspectRatio="none" href="{webp(img("gas").convert("RGB").resize((720, 200), Image.LANCZOS), 82)}"/>')
+    d.append(f'<clipPath id="cp"><circle r="{R}"/></clipPath>')
+    d.append(f'<radialGradient id="pl" cx=".30" cy=".27" r=".86"><stop stop-color="#fff" stop-opacity=".20"/><stop offset=".30" stop-color="{T["night"]}" stop-opacity="0"/><stop offset=".62" stop-color="{T["night"]}" stop-opacity="{T["dusk"] * .55:.2f}"/><stop offset=".92" stop-color="{T["night"]}" stop-opacity="{T["dusk"]}"/></radialGradient>')
+    d.append(f'<radialGradient id="pe"><stop offset=".84" stop-color="{T["night"]}" stop-opacity="0"/><stop offset="1" stop-color="{T["night"]}" stop-opacity="{T["dusk"] * .55:.2f}"/></radialGradient>')
+    d.append(f'<radialGradient id="pa"><stop offset=".74" stop-color="{T["rim"]}" stop-opacity=".30"/><stop offset="1" stop-color="{T["rim"]}" stop-opacity="0"/></radialGradient>')
+    d.append(grad("pr", [(0, T["rim"], .95), (.5, T["rim"], 0)], ' x2=".8" y2=".8"'))
+    rb, rf = img("ringb"), img("ringf")
+    rw = 2 * R * 2.25; rh = rw * rb.height / rb.width
+    ring = lambda im: f'<image x="{-rw / 2:.2f}" y="{-rh / 2:.2f}" width="{rw:.2f}" height="{rh:.2f}" href="{webp(im.resize((420, round(420 * im.height / im.width)), Image.LANCZOS), 86)}"/>'
+    o.append(f'<g>{sway("translate", "1000 98", "984 106", 34, 6)}<circle r="{R * 1.26:.1f}" cx="-3" cy="-3" fill="url(#pa)"/><g transform="rotate(-17)">{ring(rb)}'
+             f'<g clip-path="url(#cp)"><g><animateTransform attributeName="transform" type="translate" from="{-R - tile:.2f} 0" to="{-R:.2f} 0" dur="70s" {LOOP}/><use href="#gas"/><use href="#gas" x="{tile:.2f}"/></g></g>'
+             f'<g transform="rotate(17)"><circle r="{R + .4}" fill="url(#pl)"/><circle r="{R + .4}" fill="url(#pe)"/><circle r="{R - .4}" stroke="url(#pr)" stroke-width="1.1"/></g>{ring(rf)}</g></g>')
+    o.append(f'<g>{sway("translate", "372 74", "412 62", 40, 3)}<image x="-21" y="-21" width="42" height="42" href="{webp(img("moon").resize((96, 96), Image.LANCZOS), 90)}"/></g>')
+
+    d.append(grad("hz", [(0, T["haze"], 0), (.7, T["haze"], .10 if theme == "dark" else .35), (1, T["haze"], .34 if theme == "dark" else .85)]))
+    o.append(f'<rect y="{HORIZON - 78}" width="{W}" height="78" fill="url(#hz)"/></g>')
 
     # mirror floor: blurred, flipped sky moving in step with the real one
     a, b = T["floor"]
-    d.append(grad("floor", [(0, a, 1), (1, b, 1)]) + grad("depth", [(0, a, .02), (.30, a, .34), (.60, b, .80), (1, b, .96)]))
-    fl.append(f'<g clip-path="url(#cf)"><rect y="{HORIZON}" width="{W}" height="{H - HORIZON}" fill="url(#floor)"/><g opacity="{T["mirror"]}"><g><use href="#skym" transform="translate(0 {2 * HORIZON}) scale(1 -1)"/></g></g>'
-              f'<rect y="{HORIZON}" width="{W}" height="{H - HORIZON}" fill="url(#depth)"/></g>')
+    d.append(grad("f0", [(0, a, 1), (1, b, 1)]) + grad("f1", [(0, a, .02), (.30, a, .34), (.60, b, .80), (1, b, .96)]))
+    fl.append(f'<g clip-path="url(#cf)"><rect y="{HORIZON}" width="{W}" height="{H - HORIZON}" fill="url(#f0)"/><g opacity="{T["mirror"]}"><g>{drift}<use href="#skym" transform="translate(0 {2 * HORIZON}) scale(1 -1)"/></g></g>'
+              f'<rect y="{HORIZON}" width="{W}" height="{H - HORIZON}" fill="url(#f1)"/></g>')
     d.append(grad("hl", [(0, T["haze"], 0), (.5, T["haze"], .8), (1, T["haze"], 0)], ""))
     fl.append(f'<rect y="{HORIZON - .7}" width="{W}" height="1.4" fill="url(#hl)"/>')
     d.append(grad("veil", [(0, a, 0), (.32, mix(a, b, .5), .55), (.62, b, .96), (1, b, 1)]))
@@ -311,7 +320,7 @@ def render(theme, sprites, cosmos, inter, mono):
     rg = lambda i, c, a: f'<radialGradient id="{i}"><stop stop-color="{c}" stop-opacity="{a}"/><stop offset=".45" stop-color="{c}" stop-opacity="{a * .42:.3f}"/><stop offset="1" stop-color="{c}" stop-opacity="0"/></radialGradient>'
     defs.append(rg("sh", T["shadow"], T["sh"]))
     for i, c in enumerate(CARDS):
-        defs.append(rg(f"g{i}", T["accent"], T["glow"]))
+        defs.append(rg(f"g{i}", c[2], T["glow"]))
         for f, q in sprites[i].items():
             defs.append(f'<image id="o{i}_{f}" x="{q.x:.2f}" y="{q.y:.2f}" width="{q.w:.2f}" height="{q.h:.2f}" preserveAspectRatio="none" href="data:image/webp;base64,{q.data}"/>')
 
@@ -319,9 +328,10 @@ def render(theme, sprites, cosmos, inter, mono):
     o += [sky, floor]
     for i in range(N):
         v, a = anim("opacity", lambda t: (max(0, 1 - abs(rel(i, t)) * 1.6),), .01, 3)
-        o.append(f'<ellipse cx="{CX:g}" cy="180" rx="300" ry="180" fill="url(#g{i})" opacity="{v}">{a}</ellipse>'
-                 f'<ellipse cx="{CX:g}" cy="292" rx="270" ry="38" fill="url(#g{i})" opacity="{v}">{a}</ellipse>')
-    o.append(f'<path fill="#fff" d="{mono.text("TECH STACK", 15.5, W / 2, 34, "middle", 3.2)}"/>')
+        o.append(f'<ellipse cx="{CX:g}" cy="216" rx="330" ry="215" fill="url(#g{i})" opacity="{v}">{a}</ellipse>'
+                 f'<ellipse cx="{CX:g}" cy="352" rx="300" ry="46" fill="url(#g{i})" opacity="{v}">{a}</ellipse>')
+    o.append(f'<path d="M42 28.5V43.5M34.5 36H49.5M1233 28.5V43.5M1225.5 36H1240.5" stroke="{T["cross"]}" stroke-width="1.5"/>')
+    o.append(f'<path fill="{T["ink"]}" d="{mono.text("II · TECH STACK", 15.6, 64, 41.5, track=3.1)}"/>')
 
 
     # --- objects
@@ -329,8 +339,6 @@ def render(theme, sprites, cosmos, inter, mono):
     base = [max(q.y + q.h for q in sprites[i].values()) for i in range(N)]     # lowest point -> floor
     half = [sprites[i][frame(0)].w / 2 for i in range(N)]
     mid_x = [sprites[i][frame(0)].x + half[i] for i in range(N)]
-
-    lane = [track(sprites, i) for i in range(N)]
 
     def sampled(fn, i, z):
         """Hold the last on-screen value while this layer is hidden: no wasted keyframes."""
@@ -356,7 +364,7 @@ def render(theme, sprites, cosmos, inter, mono):
 
     def layer(i, z, kind):
         at = lambda fn, tol, attr="", kind_=None, nd=2: anim(attr, sampled(fn, i, z), tol, nd, kind_)
-        m, ma = at(lambda u: place(u, lane[i])[:2], .03, kind_="translate")
+        m, ma = at(lambda u: place(u)[:2], .03, kind_="translate")
         k, ka = at(lambda u: (place(u)[2],), .0006, kind_="scale", nd=4)
         op, oa = at(lambda u: (place(u)[3],), .006, "opacity", nd=3)
         vis, va = switch(lambda t: zone(rel(i, t)) == z and place(rel(i, t))[3] > 0)
@@ -373,10 +381,18 @@ def render(theme, sprites, cosmos, inter, mono):
 
     # glossy floor: mirrored objects, then a veil that swallows them towards the caption
     o.append(f'<g opacity="{T["refl"]}">' + "".join(layer(i, z, "mirror") for z in (3, 2, 1, 0) for i in range(N)) + "</g>")
-    o.append(f'<rect y="288" width="{W}" height="{H - 288}" fill="url(#veil)"/>')
+    o.append(f'<rect y="350" width="{W}" height="{H - 350}" fill="url(#veil)"/>')
     o += [layer(i, z, "shadow") for z in (3, 2, 1, 0) for i in range(N)]
     for z in (3, 2, 1, 0):
         o += [layer(i, z, "solid") for i in range(N)]
+
+    # dust catching the light in front of the stage
+    rnd = random.Random(4)
+    for _ in range(16):
+        x, y, q, du = rnd.uniform(30, W - 30), rnd.uniform(150, 370), rnd.uniform(.8, 1.9), rnd.uniform(9, 17)
+        b_, dx_ = rnd.uniform(0, 17), rnd.uniform(-34, 34)
+        o.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{q:.2f}" fill="{T["star"]}" opacity="0"><animate attributeName="opacity" dur="{du:.1f}s" begin="-{b_:.1f}s" {LOOP} values="0;.75;.3;.7;0"/>'
+                 f'<animateTransform attributeName="transform" type="translate" dur="{du:.1f}s" begin="-{b_:.1f}s" {LOOP} from="0 0" to="{dx_:.1f} -80"/></circle>')
 
     # --- caption + pager
     for i, c in enumerate(CARDS):
@@ -394,13 +410,13 @@ def render(theme, sprites, cosmos, inter, mono):
             return 0 if op(t) else 14
         v, a = anim("opacity", lambda t: (op(t),), .006, 3)
         m, ma = anim("", lambda t: (sh(t), 0), .05, 2, "translate")
-        role = c[1].replace(" · ", "  /  ")
-        o.append(f'<g opacity="{v}">{a}<g transform="translate({m})">{ma}<path fill="{T["ink"]}" d="{inter.text(c[0], 27, W / 2, 334, "middle", -.5)}"/>'
-                 f'<path fill="{T["ink"]}" fill-opacity=".72" d="{mono.text(role, 14, W / 2, 355, "middle", .6)}"/></g></g>')
+        cap = f"{c[0]} · {c[1]}".upper()
+        o.append(f'<g opacity="{v}">{a}<path transform="translate({m})" fill="{T["ink"]}" d="{inter.text(cap, 20.5, W / 2, 423, "middle", 3.6)}">{ma}</path></g>')
     for i, c in enumerate(CARDS):
         n = lambda t: max(0.0, 1 - abs(rel(i, t)))
-        v, a = anim("opacity", lambda t: (.22 + .78 * n(t),), .006, 3)
-        o.append(f'<rect x="{W / 2 + (i - 3) * 38 - 15:g}" y="371" width="30" height="3" rx="1.5" fill="{T["ink"]}" opacity="{v}">{a}</rect>')
+        r, ra = anim("r", lambda t: (4.6 + 2.6 * n(t),), .02)
+        v, a = anim("opacity", lambda t: (T["dot"] + (1 - T["dot"]) * n(t),), .006, 3)
+        o.append(f'<circle cx="{W / 2 + (i - 3) * 22:g}" cy="447.5" r="{r}" fill="{c[2]}" opacity="{v}">{ra}{a}</circle>')
 
     names = ", ".join(c[0] for c in CARDS)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" fill="none" role="img" aria-labelledby="t">'
@@ -420,6 +436,6 @@ if __name__ == "__main__":
     sprites = load(a.sprites, a.quality)
     inter, mono = Face(a.inter), Face(a.mono)
     for theme in THEMES:
-        out = ROOT / f"assets/stack-v20-{theme}.svg"
+        out = ROOT / f"assets/stack-v13-{theme}.svg"
         out.write_text(render(theme, sprites, a.space, inter, mono))
         print(out.name, out.stat().st_size // 1024, "KB")

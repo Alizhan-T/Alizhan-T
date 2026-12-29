@@ -1,18 +1,18 @@
 <p align="center">
   <a href="https://alizhan-t.github.io/">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./assets/header-v17-dark.svg" />
-      <source media="(prefers-color-scheme: light)" srcset="./assets/header-v17-light.svg" />
-      <img src="./assets/header-v17-light.svg" width="100%" alt="Alizhan Toleukhan — iOS & Full-Stack Engineer" />
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/header-v8-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/header-v8-light.svg" />
+      <img src="./assets/header-v8-light.svg" width="100%" alt="Alizhan Toleukhan — iOS & Full-Stack Engineer" />
     </picture>
   </a>
 </p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/stack-v20-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/stack-v20-light.svg" />
-    <img src="./assets/stack-v20-light.svg" width="100%" alt="Tech Stack: Swift, TypeScript, Python, Node.js, Flutter, Docker, Bybit" />
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/stack-v13-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/stack-v13-light.svg" />
+    <img src="./assets/stack-v13-light.svg" width="100%" alt="Tech Stack: Swift, TypeScript, Python, Node.js, Flutter, Docker, Bybit" />
   </picture>
 </p>
 

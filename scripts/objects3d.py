@@ -5,7 +5,6 @@
 """
 import argparse, math, os, re
 from pathlib import Path
-from PIL import Image
 import bpy
 import numpy as np
 import shapely
@@ -29,7 +28,7 @@ def lin(h):
     return tuple(f(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)) + (1,)
 
 
-def mat(name, color, rough=.2, metal=0, coat=1, sss=0, trans=0, ior=1.5, glow=None, power=0, wear=0, wear_scale=5):
+def mat(name, color, rough=.2, metal=0, coat=1, sss=0, trans=0, ior=1.5):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
@@ -39,23 +38,6 @@ def mat(name, color, rough=.2, metal=0, coat=1, sss=0, trans=0, ior=1.5, glow=No
     s("Base Color", lin(color)); s("Roughness", rough); s("Metallic", metal); s("IOR", ior)
     s("Coat Weight", coat); s("Coat Roughness", .04); s("Transmission Weight", trans)
     s("Subsurface Weight", sss); s("Subsurface Radius", (.12, .08, .06))
-    if glow:
-        s("Emission Color", lin(glow)); s("Emission Strength", power)
-    if wear:            # fine scratches and handling marks: uneven gloss plus a whisper of relief
-        nt = m.node_tree
-        N, L = nt.nodes.new, nt.links.new
-        tc, big, fine, mp, add, rng, bump = (N(k) for k in ("ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeTexNoise", "ShaderNodeMapping", "ShaderNodeMath", "ShaderNodeMapRange", "ShaderNodeBump"))
-        big.inputs["Scale"].default_value, big.inputs["Detail"].default_value = wear_scale, 9
-        mp.inputs["Scale"].default_value = (3, 3, 70)
-        mp.inputs["Rotation"].default_value = (.3, .5, .2)
-        fine.inputs["Scale"].default_value, fine.inputs["Detail"].default_value = 3, 6
-        L(tc.outputs["Object"], big.inputs["Vector"]); L(tc.outputs["Object"], mp.inputs["Vector"]); L(mp.outputs[0], fine.inputs["Vector"])
-        L(big.outputs[0], add.inputs[0]); L(fine.outputs[0], add.inputs[1])
-        rng.inputs["From Min"].default_value, rng.inputs["From Max"].default_value = .75, 1.3
-        rng.inputs["To Min"].default_value, rng.inputs["To Max"].default_value = max(.04, rough - wear), rough + wear * 1.6
-        L(add.outputs[0], rng.inputs[0]); L(rng.outputs[0], b.inputs["Roughness"])
-        bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = .10, .01
-        L(add.outputs[0], bump.inputs["Height"]); L(bump.outputs[0], b.inputs["Normal"])
     return m
 
 
@@ -184,9 +166,7 @@ def fit(subs, w=None, h=None):
     return s, ((a + c) / 2, (b + d) / 2)
 
 
-def build(i, root, theme=None):
-    if theme:
-        return build_space(i, root, theme)
+def build(i, root):
     white = mat("white", "#FFFFFF", .16, sss=.05)
     if i == 0:      # Swift: thick app-icon block
         extrude("b", squircle(1), mat("o", "#FF4A17", .2, sss=.08), 1, (0, 0), .62, .13, parent=root, puff=.07)
@@ -239,63 +219,6 @@ def build(i, root, theme=None):
             extrude(f"t{n}", p, m, k, o, .14, .014, -.18, root)
 
 
-def build_space(i, root, theme):
-    """Strict set: every object in the same satin metal, deep brand colour, white emblem."""
-    body = lambda n, c: mat(n, c, .34, metal=.62, coat=.18, wear=.03)
-    white = mat("emblem", "#F4F7FF", .30, metal=.10, coat=.3)
-    if i == 0:
-        extrude("b", squircle(1), body("o", "#F0441C"), 1, (0, 0), .62, .10, parent=root, puff=.05)
-        s = subpaths(PATHS[0][0]); k, o = fit(s, w=1.34); extrude("l", s, white, k, o, .24, .03, -.37, root)
-    elif i == 1:
-        extrude("b", squircle(.95, 7), body("b", "#1C62DE"), 1, (0, 0), .90, .12, parent=root, puff=.05)
-        s = subpaths(PATHS[1][-1]); k, o = fit(s, w=1.08); o = (o[0] - .13 / k, o[1] - .30 / k)
-        extrude("l", s, white, k, o, .24, .03, -.51, root)
-    elif i == 2:
-        a, b = subpaths(PATHS[2][0]), subpaths(PATHS[2][1]); k, o = fit(a + b, h=2.08)
-        extrude("a", a, body("pb", "#2C6BB8"), k, o, .58, .11, parent=root, puff=.04)
-        extrude("b", b, body("py", "#FFC02A"), k, o, .58, .11, parent=root, puff=.04)
-    elif i == 3:
-        extrude("b", hexagon(1.12), body("g", "#1F8A3E"), 1, (0, 0), .62, .10, parent=root, puff=.04)
-        s = subpaths(PATHS[3][0]); k, o = fit(s, h=1.72); extrude("l", s, white, k, o, .18, .02, -.36, root)
-    elif i == 4:
-        s = subpaths(PATHS[4][0]); k, o = fit(s, h=2.06)
-        extrude("a", s[:1], body("f1", "#4DBBFF"), k, o, .54, .07, parent=root)
-        extrude("b", s[1:], body("f2", "#0F5FD0"), k, o, .54, .07, parent=root)
-    elif i == 5:
-        s = subpaths(PATHS[5][0]); k, o = fit(s, w=2.46)
-        area = lambda q: (lambda b: (b[2] - b[0]) * (b[3] - b[1]))(bounds([q])); s.sort(key=area, reverse=True)
-        extrude("w", s[:1], body("w", "#1B86EE"), k, o, .74, .13, parent=root, puff=.05)
-        for n, q in enumerate(s[1:]):
-            extrude(f"c{n}", [q], white, k, o, .52, .03, parent=root)
-    else:
-        build(6, root)
-        steel, face = mat("rim2", "#F2A21C", .27, metal=1, coat=0, wear=.05), body("face2", "#12151F")
-        for ob in root.children:
-            for n, m in enumerate(ob.data.materials):
-                nm = m.name.split(".")[0]
-                ob.data.materials[n] = steel if nm == "gold" else face if nm == "k" else white if nm == "white" else m
-
-
-def strict_light(sc):
-    """Neutral key for honest colour, cobalt from the sky at the edges and from the floor."""
-    for o in [o for o in bpy.data.objects if o.type == "LIGHT"]:
-        bpy.data.objects.remove(o)
-    nt = sc.world.node_tree
-    r = next(n for n in nt.nodes if n.type == "VALTORGB"); e = r.color_ramp.elements
-    e[0].position, e[0].color = .22, lin("#0A2AA8"); e[1].position, e[1].color = .70, lin("#D8E3FF")
-    next(n for n in nt.nodes if n.type == "BACKGROUND").inputs[1].default_value = .55
-    def area(loc, size, power, col="#FFFFFF", sy=None):
-        l = bpy.data.lights.new("a", "AREA"); l.energy, l.size, l.color = power, size, lin(col)[:3]
-        if sy: l.shape, l.size_y = "RECTANGLE", sy
-        o = bpy.data.objects.new("a", l); sc.collection.objects.link(o); o.location = loc
-        o.rotation_euler = (-Vector(loc)).to_track_quat("-Z", "Y").to_euler()
-    area((-3.4, -5.0, 4.6), 2.2, 400)
-    area((5.4, -6.0, .6), 3.4, 230, "#EEF3FF", 5)
-    area((-4.6, 2.0, 1.6), 1.0, 330, "#4F7BFF", 4.4)
-    area((4.6, 1.8, 1.8), 1.0, 330, "#4F7BFF", 4.4)
-    area((0, 2.2, 5), 3.4, 190)
-
-
 def studio(size, spp):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
@@ -345,14 +268,11 @@ if __name__ == "__main__":
     ap.add_argument("out"); ap.add_argument("--yaw", nargs="+", type=float, default=[0])
     ap.add_argument("--only", nargs="+", type=int, default=list(range(7)))
     ap.add_argument("--size", type=int, default=512); ap.add_argument("--spp", type=int, default=64)
-    ap.add_argument("--theme", choices=("strict",))
     a = ap.parse_args()
     Path(a.out).mkdir(parents=True, exist_ok=True)
     for i in a.only:
         sc, root = studio(a.size, a.spp)
-        if a.theme:
-            strict_light(sc)
-        build(i, root, a.theme)
+        build(i, root)
         for n, y in enumerate(a.yaw):
             f = Path(a.out).resolve() / f"{i}_{n:02d}.png"
             if f.exists():
