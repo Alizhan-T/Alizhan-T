@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the Tech Stack carousel (assets/stack-v13-{light,dark}.svg).
+"""Compose the Tech Stack carousel (assets/stack-v21-{light,dark}.svg).
 
 Path-traced sprites from objects3d.py are placed and moved by SVG/SMIL, so motion
 runs on the browser's own frame clock while every object keeps real 3D lighting.
@@ -22,9 +22,9 @@ W, H = 1275, 486
 
 # name, sub, accent
 CARDS = [
-    ("Swift", "SWIFTUI · IOS", "#F05138"), ("TypeScript", "REACT · WEB", "#3178C6"),
-    ("Python", "FASTAPI · CV", "#E0A32E"), ("Node.js", "API · MONGO", "#4C9A5B"),
-    ("Flutter", "MOBILE", "#42A5F5"), ("Docker", "DEVOPS", "#2496ED"), ("Bybit", "P2P · CRYPTO", "#F7A600"),
+    ("Swift", "SwiftUI · iOS", "#F05138"), ("TypeScript", "React · Web", "#3178C6"),
+    ("Python", "FastAPI · CV", "#E0A32E"), ("Node.js", "API · Mongo", "#4C9A5B"),
+    ("Flutter", "Mobile", "#42A5F5"), ("Docker", "DevOps", "#2496ED"), ("Bybit", "P2P · Crypto", "#F7A600"),
 ]
 N = len(CARDS)
 
@@ -140,17 +140,35 @@ def pchip(xs, ys):
     return f
 
 
-_x = pchip([-4, -3, -2, -1, 0, 1, 2, 3, 4], [-655, -556, -438, -266, 0, 266, 438, 556, 655])
 
 
 def scale(u):
     return 1 / (1 + .46 * abs(u) ** 1.3 * (1 if abs(u) < 1 else abs(u) ** -.25))
 
 
-def place(u):
+MARGIN = 68.0
+
+
+def track(sprites, i):
+    """x(u) for object i, measured on real outlines: centred on stage, outermost edges exactly on the margin,
+    and halfway between its two neighbours in the slots in between."""
+    v = lambda n, u: sprites[(i + n) % N][frame(u)]
+    mid = lambda q: q.x + q.w / 2
+    k1, k2 = scale(1), scale(2)
+    left = lambda q: MARGIN - k2 * q.x                       # origin that puts an object's outline on the margin
+    right = lambda q: W - MARGIN - k2 * (q.x + q.w)
+    a = left(v(-1, -2)) + k2 * (v(-1, -2).x + v(-1, -2).w)   # inner edge of the left neighbour
+    b = CX - v(1, 0).w / 2                                   # left edge of the object on stage
+    c, d = CX + v(-1, 0).w / 2, right(v(1, 2)) + k2 * v(1, 2).x
+    xl, xr = left(v(0, -2)), right(v(0, 2))
+    return pchip([-4, -3, -2, -1, 0, 1, 2, 3, 4], [xl - 270, xl - 175, xl, (a + b) / 2 - k1 * mid(v(0, -1)), CX - mid(v(0, 0)),
+                                                  (c + d) / 2 - k1 * mid(v(0, 1)), xr, xr + 175, xr + 270])
+
+
+def place(u, x=None):
     """x, floor line, scale and opacity for an object u steps from centre."""
     k = scale(u)
-    return CX + _x(u), FLOOR - 30 * (1 - k), k, max(0.0, min(1.0, (3.5 - abs(u)) / .38))
+    return (x(u) if x else 0), FLOOR - 30 * (1 - k), k, max(0.0, min(1.0, (2.85 - abs(u)) / .7))
 
 
 def yaw(u):
@@ -287,10 +305,10 @@ def space(theme, folder):
     rb, rf = img("ringb"), img("ringf")
     rw = 2 * R * 2.25; rh = rw * rb.height / rb.width
     ring = lambda im: f'<image x="{-rw / 2:.2f}" y="{-rh / 2:.2f}" width="{rw:.2f}" height="{rh:.2f}" href="{webp(im.resize((420, round(420 * im.height / im.width)), Image.LANCZOS), 86)}"/>'
-    o.append(f'<g>{sway("translate", "1000 98", "984 106", 34, 6)}<circle r="{R * 1.26:.1f}" cx="-3" cy="-3" fill="url(#pa)"/><g transform="rotate(-17)">{ring(rb)}'
+    o.append(f'<g>{sway("translate", "1128 98", "1112 105", 34, 6)}<circle r="{R * 1.26:.1f}" cx="-3" cy="-3" fill="url(#pa)"/><g transform="rotate(-17)">{ring(rb)}'
              f'<g clip-path="url(#cp)"><g><animateTransform attributeName="transform" type="translate" from="{-R - tile:.2f} 0" to="{-R:.2f} 0" dur="70s" {LOOP}/><use href="#gas"/><use href="#gas" x="{tile:.2f}"/></g></g>'
              f'<g transform="rotate(17)"><circle r="{R + .4}" fill="url(#pl)"/><circle r="{R + .4}" fill="url(#pe)"/><circle r="{R - .4}" stroke="url(#pr)" stroke-width="1.1"/></g>{ring(rf)}</g></g>')
-    o.append(f'<g>{sway("translate", "372 74", "412 62", 40, 3)}<image x="-21" y="-21" width="42" height="42" href="{webp(img("moon").resize((96, 96), Image.LANCZOS), 90)}"/></g>')
+    o.append(f'<g>{sway("translate", "352 84", "390 72", 40, 3)}<image x="-21" y="-21" width="42" height="42" href="{webp(img("moon").resize((96, 96), Image.LANCZOS), 90)}"/></g>')
 
     d.append(grad("hz", [(0, T["haze"], 0), (.7, T["haze"], .10 if theme == "dark" else .35), (1, T["haze"], .34 if theme == "dark" else .85)]))
     o.append(f'<rect y="{HORIZON - 78}" width="{W}" height="78" fill="url(#hz)"/></g>')
@@ -330,8 +348,7 @@ def render(theme, sprites, cosmos, inter, mono):
         v, a = anim("opacity", lambda t: (max(0, 1 - abs(rel(i, t)) * 1.6),), .01, 3)
         o.append(f'<ellipse cx="{CX:g}" cy="216" rx="330" ry="215" fill="url(#g{i})" opacity="{v}">{a}</ellipse>'
                  f'<ellipse cx="{CX:g}" cy="352" rx="300" ry="46" fill="url(#g{i})" opacity="{v}">{a}</ellipse>')
-    o.append(f'<path d="M42 28.5V43.5M34.5 36H49.5M1233 28.5V43.5M1225.5 36H1240.5" stroke="{T["cross"]}" stroke-width="1.5"/>')
-    o.append(f'<path fill="{T["ink"]}" d="{mono.text("II · TECH STACK", 15.6, 64, 41.5, track=3.1)}"/>')
+    o.append(f'<path fill="{T["ink"]}" d="{mono.text("TECH STACK", 16.5, W / 2, 44, "middle", 3.2)}"/>')
 
 
     # --- objects
@@ -339,6 +356,8 @@ def render(theme, sprites, cosmos, inter, mono):
     base = [max(q.y + q.h for q in sprites[i].values()) for i in range(N)]     # lowest point -> floor
     half = [sprites[i][frame(0)].w / 2 for i in range(N)]
     mid_x = [sprites[i][frame(0)].x + half[i] for i in range(N)]
+
+    lane = [track(sprites, i) for i in range(N)]
 
     def sampled(fn, i, z):
         """Hold the last on-screen value while this layer is hidden: no wasted keyframes."""
@@ -364,7 +383,7 @@ def render(theme, sprites, cosmos, inter, mono):
 
     def layer(i, z, kind):
         at = lambda fn, tol, attr="", kind_=None, nd=2: anim(attr, sampled(fn, i, z), tol, nd, kind_)
-        m, ma = at(lambda u: place(u)[:2], .03, kind_="translate")
+        m, ma = at(lambda u: place(u, lane[i])[:2], .03, kind_="translate")
         k, ka = at(lambda u: (place(u)[2],), .0006, kind_="scale", nd=4)
         op, oa = at(lambda u: (place(u)[3],), .006, "opacity", nd=3)
         vis, va = switch(lambda t: zone(rel(i, t)) == z and place(rel(i, t))[3] > 0)
@@ -410,13 +429,14 @@ def render(theme, sprites, cosmos, inter, mono):
             return 0 if op(t) else 14
         v, a = anim("opacity", lambda t: (op(t),), .006, 3)
         m, ma = anim("", lambda t: (sh(t), 0), .05, 2, "translate")
-        cap = f"{c[0]} · {c[1]}".upper()
-        o.append(f'<g opacity="{v}">{a}<path transform="translate({m})" fill="{T["ink"]}" d="{inter.text(cap, 20.5, W / 2, 423, "middle", 3.6)}">{ma}</path></g>')
+        role = c[1].replace(" · ", "  /  ")
+        o.append(f'<g opacity="{v}">{a}<g transform="translate({m})">{ma}<path fill="{T["ink"]}" d="{inter.text(c[0], 31, W / 2, 413, "middle", -.5)}"/>'
+                 f'<path fill="{T["ink"]}" fill-opacity=".74" d="{mono.text(role, 14.6, W / 2, 436, "middle", .6)}"/></g></g>')
     for i, c in enumerate(CARDS):
         n = lambda t: max(0.0, 1 - abs(rel(i, t)))
         r, ra = anim("r", lambda t: (4.6 + 2.6 * n(t),), .02)
         v, a = anim("opacity", lambda t: (T["dot"] + (1 - T["dot"]) * n(t),), .006, 3)
-        o.append(f'<circle cx="{W / 2 + (i - 3) * 22:g}" cy="447.5" r="{r}" fill="{c[2]}" opacity="{v}">{ra}{a}</circle>')
+        o.append(f'<circle cx="{W / 2 + (i - 3) * 22:g}" cy="459" r="{r}" fill="{c[2]}" opacity="{v}">{ra}{a}</circle>')
 
     names = ", ".join(c[0] for c in CARDS)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" fill="none" role="img" aria-labelledby="t">'
@@ -436,6 +456,6 @@ if __name__ == "__main__":
     sprites = load(a.sprites, a.quality)
     inter, mono = Face(a.inter), Face(a.mono)
     for theme in THEMES:
-        out = ROOT / f"assets/stack-v13-{theme}.svg"
+        out = ROOT / f"assets/stack-v21-{theme}.svg"
         out.write_text(render(theme, sprites, a.space, inter, mono))
         print(out.name, out.stat().st_size // 1024, "KB")

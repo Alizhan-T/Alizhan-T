@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Place the header vortex in the same cosmos: python3 scripts/header.py SPACE_DIR  (header-v7 -> header-v8)"""
+"""Place the header vortex in the same cosmos: python3 scripts/header.py SPACE_DIR  (header-v7 -> header-v18)"""
 import random, re, sys
 from pathlib import Path
 import numpy as np
@@ -54,5 +54,8 @@ for th in ("light", "dark"):
     if th == "light":
         for a, b in (("#292524", "#2B2F6B"), ("#44403C", "#3F4379"), ("#78716C", "#6A6FA8"), ("#E4E4E7", "#FFFFFF"), ("#1C1917", "#1B1B33"), ("#D9D2C5", "#CFCFE4"), ("#D4CCC0", "#CFCFE4"), ("#B8B0A2", "#8C8FB5"), ("#FFFDF9", "#FFFFFF")):
             s = s.replace(a, b)
-    (ROOT / f"assets/header-v8-{th}.svg").write_text(s)
+    # no corner marks; the vortex steps back so the sky and the name lead
+    s, k = re.subn(r'<g stroke="#\w+" stroke-width="1">\s*<path d="M22 26[^>]*/>\s*<path d="M818[^>]*/>\s*</g>', "", s); assert k == 1
+    s = re.sub(r'(class="r\d+"[^>]*stroke-opacity=")([\d.]+)', lambda m: f"{m[1]}{float(m[2]) * .72:.2f}", s)
+    (ROOT / f"assets/header-v18-{th}.svg").write_text(s)
     print(th, len(s) // 1024, "KB")
