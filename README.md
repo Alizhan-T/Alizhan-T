@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="./assets/stack-v25.webp" width="100%" alt="What I work with: Swift, 8 projects. JavaScript and TypeScript, 7 projects. Python, 3 projects. Payments in USDT via Bybit." />
+  <a href="https://alizhan-t.github.io/"><img src="./assets/stack-v25.webp" width="100%" alt="What I work with: Swift, 8 projects. JavaScript and TypeScript, 7 projects. Python, 3 projects. Payments in USDT via Bybit." /></a>
 </p>
 
 <p align="center">
