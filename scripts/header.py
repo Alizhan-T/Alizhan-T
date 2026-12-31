@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Profile header: a black hole hanging in the nebula, behind the name (assets/header-v19-{light,dark}.svg).
+"""Profile header: a black hole hanging in the nebula, behind the name (assets/header-v20-{light,dark}.svg).
 
 Photon paths are traced through curved space (blackhole.c), so the disc arches over the shadow and the
 nebula itself bends around it. Gas flows as opaque frames dissolving into one another.
@@ -142,10 +142,10 @@ if __name__ == "__main__":
         w1 = sum(bold.g[bold.c[ord(ch)]].width for ch in "Alizhan ") * 46 / bold.u - 1.1 * 8
         tot = w1 + sum(bold.g[bold.c[ord(ch)]].width for ch in "Toleukhan") * 46 / bold.u - 1.1 * 8
         out.append(f'<g transform="translate({BX - tot / 2:.1f} 211)"><path fill="{"#fff" if dark else "#0B4AA8"}" d="{bold.text("Alizhan", 46, 0, 0, track=-1.1)}"/><path fill="{ink}" d="{bold.text("Toleukhan", 46, w1, 0, track=-1.1)}"/></g>')
-        out.append(f'<path fill="{sub}" d="{mono.text("iOS & Full-Stack Engineer · Software Engineering @ AITU", 12.4, BX, 236, "middle", .3)}"/>')
+        out.append(f'<path fill="{sub}" d="{mono.text("iOS & macOS Engineer · Native AI Apps", 12.4, BX, 236, "middle", .3)}"/>')
         bf, bt, bs = ("#0D1226", "#7CC4FF", "#2A3560") if dark else ("#FFFFFF", "#0B4AA8", "#CFCFE4")
         out.append(f'<g transform="translate({BX - 88} 252)"><rect x=".5" y=".5" width="176" height="29" rx="8.5" fill="{bf}" stroke="{bs}"/><path fill="{bt}" d="{mono.text("alizhan-t.github.io", 11, 15, 18.8, track=.1)}"/><path d="M152 18.6L159 11.6M153.2 11.6H159V17.4" stroke="{bt}" stroke-width="1.5"/></g>')
-        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" fill="none" role="img" aria-labelledby="t"><title id="t">Alizhan Toleukhan — iOS &amp; Full-Stack Engineer, Software Engineering @ AITU</title>'
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" fill="none" role="img" aria-labelledby="t"><title id="t">Alizhan Toleukhan — iOS &amp; macOS Engineer, Native AI Apps</title>'
                f'<defs>{"".join(ids)}<clipPath id="c"><rect width="{W}" height="{H}" rx="16"/></clipPath><radialGradient id="s"><stop stop-color="{sc}" stop-opacity="{.66 if dark else .70}"/><stop offset=".55" stop-color="{sc}" stop-opacity="{.42 if dark else .44}"/><stop offset="1" stop-color="{sc}" stop-opacity="0"/></radialGradient></defs>'
                f'<g clip-path="url(#c)">{"".join(out)}</g><rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="15.5" stroke="{T["border"]}"/></svg>\n')
-        (ROOT / f"assets/header-v19-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")
+        (ROOT / f"assets/header-v20-{th}.svg").write_text(svg); print(th, len(svg) // 1024, "KB")

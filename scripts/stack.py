@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the Tech Stack carousel (assets/stack-v23-{light,dark}.svg).
+"""Compose the Tech Stack carousel (assets/stack-v24-{light,dark}.svg).
 
 Path-traced sprites from objects3d.py are placed and moved by SVG/SMIL, so motion
 runs on the browser's own frame clock while every object keeps real 3D lighting.
@@ -22,10 +22,11 @@ W, H = 1275, 486
 
 # name, sub, accent
 CARDS = [
-    ("Swift", "SwiftUI · iOS", "#F05138"), ("TypeScript", "React · Web", "#3178C6"),
-    ("Python", "FastAPI · CV", "#E0A32E"), ("Node.js", "API · Mongo", "#4C9A5B"),
-    ("Flutter", "Mobile", "#42A5F5"), ("Docker", "DevOps", "#2496ED"), ("Bybit", "P2P · Crypto", "#F7A600"),
+    ("Swift", "iOS · macOS · Metal", "#F05138"), ("TypeScript", "React · Web", "#3178C6"),
+    ("Python", "FastAPI · AI", "#E0A32E"), ("Node.js", "API · Mongo", "#4C9A5B"),
+    ("Docker", "DevOps", "#2496ED"), ("Bybit", "USDT payments", "#F7A600"),
 ]
+SPRITE = [0, 1, 2, 3, 5, 6]       # object number in objects3d.py for every card
 N = len(CARDS)
 
 THEMES = {
@@ -231,7 +232,7 @@ def load(folder, quality):
     for k in range(0, 2001):
         u = -1.05 + 2.1 * k / 2000
         big[frame(u)] = max(big.get(frame(u), 0), scale(u))
-    return [{f: Sprite(Path(folder) / f"{i}_{f:02d}.png", k, quality) for f, k in big.items()} for i in range(N)]
+    return [{f: Sprite(Path(folder) / f"{i}_{f:02d}.png", k, quality) for f, k in big.items()} for i in SPRITE]
 
 
 # ---------------------------------------------------------------- scene
@@ -450,7 +451,7 @@ def render(theme, sprites, cosmos, inter, mono):
         n = lambda t: max(0.0, 1 - abs(rel(i, t)))
         r, ra = anim("r", lambda t: (4.6 + 2.6 * n(t),), .02)
         v, a = anim("opacity", lambda t: (T["dot"] + (1 - T["dot"]) * n(t),), .006, 3)
-        o.append(f'<circle cx="{W / 2 + (i - 3) * 22:g}" cy="459" r="{r}" fill="{c[2]}" opacity="{v}">{ra}{a}</circle>')
+        o.append(f'<circle cx="{W / 2 + (i - (N - 1) / 2) * 22:g}" cy="459" r="{r}" fill="{c[2]}" opacity="{v}">{ra}{a}</circle>')
 
     names = ", ".join(c[0] for c in CARDS)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" fill="none" role="img" aria-labelledby="t">'
@@ -470,6 +471,6 @@ if __name__ == "__main__":
     sprites = load(a.sprites, a.quality)
     inter, mono = Face(a.inter), Face(a.mono)
     for theme in THEMES:
-        out = ROOT / f"assets/stack-v23-{theme}.svg"
+        out = ROOT / f"assets/stack-v24-{theme}.svg"
         out.write_text(render(theme, sprites, a.space, inter, mono))
         print(out.name, out.stat().st_size // 1024, "KB")
