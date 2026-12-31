@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://alizhan-t.github.io/"><img src="./assets/header-v21.webp" width="100%" alt="Alizhan Toleukhan, iOS and macOS engineer, native AI apps" /></a>
+  <a href="https://alizhan-t.github.io/"><img src="./assets/header-v22.webp" width="100%" alt="Alizhan Toleukhan, iOS and macOS engineer, native AI apps" /></a>
 </p>
 
 <p align="center">
